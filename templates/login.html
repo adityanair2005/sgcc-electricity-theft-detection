@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#00d4ff"/>
+  <title>Login — SGCC Theft Detector</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <style>
+    .auth-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(ellipse at 20% 50%, rgba(0,212,255,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 20%, rgba(74,222,128,0.06) 0%, transparent 50%),
+        radial-gradient(ellipse at 60% 80%, rgba(168,85,247,0.05) 0%, transparent 50%),
+        linear-gradient(135deg, #060810 0%, #0a0e1a 40%, #080d18 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .auth-wrapper::before {
+      content: '';
+      position: absolute;
+      width: 700px; height: 700px;
+      display: none;
+      background: radial-gradient(circle, rgba(0,212,255,0.07) 0%, transparent 70%);
+      top: -200px; right: -200px; border-radius: 50%;
+      pointer-events: none;
+    }
+    .auth-wrapper::after {
+      content: '';
+      position: absolute;
+      width: 500px; height: 500px;
+      display: none;
+      background: radial-gradient(circle, rgba(74,222,128,0.05) 0%, transparent 70%);
+      bottom: -150px; left: -150px; border-radius: 50%;
+      pointer-events: none;
+    }
+    .auth-card {
+      background: #111d30;
+      border: 1px solid #1e3a5f;
+      border-radius: 18px;
+      padding: 44px 40px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+      position: relative;
+      z-index: 1;
+    }
+    .auth-logo {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.1rem;
+      color: #00d4ff;
+      letter-spacing: 1px;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .auth-subtitle {
+      text-align: center;
+      color: #6b8aaa;
+      font-size: 0.85rem;
+      margin-bottom: 32px;
+    }
+    .auth-title {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.4rem;
+      color: #ffffff;
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .form-label {
+      color: #a0b4cc;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .form-control {
+      background: #0d1525;
+      border: 1px solid #1e3a5f;
+      color: #e0e6f0;
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-size: 0.92rem;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .form-control:focus {
+      background: #0d1525;
+      border-color: #00d4ff;
+      box-shadow: 0 0 0 3px rgba(0,212,255,0.12);
+      color: #e0e6f0;
+    }
+    .form-control::placeholder { color: #3a5070; }
+    .input-group-text {
+      background: #0d1525;
+      border: 1px solid #1e3a5f;
+      border-left: none;
+      color: #6b8aaa;
+      cursor: pointer;
+    }
+    .input-group .form-control { border-right: none; }
+    .input-group .form-control:focus + .input-group-text,
+    .input-group .form-control:focus { border-color: #00d4ff; }
+    .btn-auth {
+      background: linear-gradient(135deg, #00d4ff, #0099cc);
+      border: none;
+      color: #0a0e1a;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 12px;
+      border-radius: 8px;
+      width: 100%;
+      letter-spacing: 0.5px;
+      transition: opacity .2s, transform .15s;
+      margin-top: 8px;
+    }
+    .btn-auth:hover { opacity: 0.9; transform: translateY(-1px); color: #0a0e1a; }
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 22px 0;
+      color: #2a4060;
+      font-size: 0.8rem;
+    }
+    .auth-divider::before, .auth-divider::after {
+      content: ''; flex: 1;
+      height: 1px; background: #1e3a5f;
+    }
+    .auth-link-text {
+      text-align: center;
+      color: #6b8aaa;
+      font-size: 0.88rem;
+    }
+    .auth-link-text a { color: #00d4ff; text-decoration: none; font-weight: 600; }
+    .auth-link-text a:hover { text-decoration: underline; }
+    .alert-auth {
+      border-radius: 8px;
+      font-size: 0.87rem;
+      padding: 10px 14px;
+      margin-bottom: 20px;
+    }
+    .alert-danger  { background: rgba(255,77,109,0.1); border: 1px solid rgba(255,77,109,0.3); color: #ff4d6d; }
+    .alert-success { background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.3); color: #4ade80; }
+    .sgcc-brand-icon {
+      font-size: 2.4rem;
+      display: block;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    .remember-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .form-check-input {
+      background-color: #0d1525;
+      border-color: #1e3a5f;
+    }
+    .form-check-input:checked {
+      background-color: #00d4ff;
+      border-color: #00d4ff;
+    }
+    .form-check-label { color: #a0b4cc; font-size: 0.85rem; }
+    .forgot-link { color: #00d4ff; font-size: 0.82rem; text-decoration: none; }
+    .forgot-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+  <div class="auth-wrapper">
+    <div class="auth-card">
+
+      <span class="sgcc-brand-icon">⚡</span>
+      <div class="auth-logo">SGCC Theft Detector</div>
+      <div class="auth-subtitle">State Grid Corporation of China — AI System</div>
+      <div class="auth-title">Welcome Back</div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert-auth alert-{{ 'danger' if category == 'error' else 'success' }}">
+            {{ '⚠️' if category == 'error' else '✅' }} {{ message }}
+          </div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" action="/login">
+        <div class="mb-3">
+          <label class="form-label">Username</label>
+          <input type="text" name="username" class="form-control"
+                 placeholder="Enter your username" required autocomplete="username"/>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Password</label>
+          <div class="input-group">
+            <input type="password" name="password" id="loginPass" class="form-control"
+                   placeholder="Enter your password" required autocomplete="current-password"/>
+            <span class="input-group-text" onclick="togglePass('loginPass', this)">👁️</span>
+          </div>
+        </div>
+
+        <div class="remember-row mb-3">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="remember" id="rememberMe"/>
+            <label class="form-check-label" for="rememberMe">Remember me</label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-auth">🔐 Sign In</button>
+      </form>
+
+      <div class="auth-divider">or</div>
+
+      <div class="auth-link-text">
+        Don't have an account? <a href="/register">Create Account</a>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    function togglePass(id, btn) {
+      const input = document.getElementById(id);
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = '🙈';
+      } else {
+        input.type = 'password';
+        btn.textContent = '👁️';
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+/* ═══════════════════════════════════════════════
+   LIGHT THEME OVERRIDE
+   Link this AFTER style.css on every page.
+   Dark mode = default (no attribute needed).
+   Light mode = [data-theme="light"] overrides below,
+   using the SAME variable names your style.css already defines.
+   ═══════════════════════════════════════════════ */
+
+[data-theme="light"] {
+  --bg: #f4f7fb;
+  --surface: #ffffff;
+  --surface-2: #eef2f7;
+  --surface-3: #e4e9f0;
+  --line: rgba(20, 30, 45, 0.12);
+  --line-strong: rgba(20, 30, 45, 0.22);
+  --text: #16202e;
+  --muted: #5b6b80;
+  --soft: #344155;
+  --cyan: #0284c7;
+  --teal: #0d9488;
+  --green: #16a34a;
+  --red: #e11d48;
+  --amber: #d97706;
+  --shadow: 0 14px 36px rgba(60,80,110,0.12);
+}
+
+[data-theme="light"] body {
+  background: var(--bg) !important;
+  color: var(--text);
+}
+
+[data-theme="light"] .navbar {
+  background: rgba(255,255,255,0.92) !important;
+  border-bottom-color: var(--line);
+}
+
+[data-theme="light"] .hero {
+  background:
+    linear-gradient(115deg, rgba(255,255,255,0.94), rgba(255,255,255,0.7)),
+    linear-gradient(135deg, #eef3f8 0%, #e3edf3 48%, #eef3f8 100%) !important;
+}
+
+[data-theme="light"] .stats-section,
+[data-theme="light"] .about-section,
+[data-theme="light"] .inner-page {
+  background: transparent !important;
+}
+
+[data-theme="light"] .ai-body {
+  background:
+    linear-gradient(180deg, rgba(13,148,136,0.04), transparent 34%),
+    #f7fafc;
+}
+
+[data-theme="light"] .ai-bot { color: var(--soft); }
+
+[data-theme="light"] .ai-panel,
+[data-theme="light"] .ai-header,
+[data-theme="light"] .ai-input-row,
+[data-theme="light"] .ai-close,
+[data-theme="light"] .ai-input {
+  background-color: var(--surface);
+  border-color: var(--line);
+}
+
+[data-theme="light"] .pwa-install {
+  background: rgba(255,255,255,0.96);
+  border-color: var(--line);
+}
+
+[data-theme="light"] .pwa-install strong { color: var(--text); }
+[data-theme="light"] .pwa-install span   { color: var(--muted); }
+[data-theme="light"] .pwa-dismiss {
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+[data-theme="light"] .footer {
+  background: rgba(244,247,251,0.95) !important;
+}
+
+[data-theme="light"] .navbar-collapse {
+  background: rgba(255,255,255,0.97) !important;
+}
+
+/* Smooth transitions when toggling */
+body, .navbar, .hero, .stat-card, .mini-card, .chart-card,
+.technique-card, .compare-card, .step-card, .analysis-table,
+.ai-panel, .footer, .navbar-collapse {
+  transition: background-color .25s ease, border-color .25s ease, color .25s ease;
+}
+
+/* ── Theme Toggle Button ── */
+.theme-toggle-btn {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--teal);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1.05rem; cursor: pointer;
+  transition: all .2s ease;
+  margin-left: 8px;
+}
+.theme-toggle-btn:hover {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(45,212,191,0.15);
+}

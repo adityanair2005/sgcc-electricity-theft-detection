@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#00d4ff"/>
+  <title>Register — SGCC Theft Detector</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <style>
+    .auth-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(ellipse at 20% 50%, rgba(0,212,255,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 20%, rgba(74,222,128,0.06) 0%, transparent 50%),
+        radial-gradient(ellipse at 60% 80%, rgba(168,85,247,0.05) 0%, transparent 50%),
+        linear-gradient(135deg, #060810 0%, #0a0e1a 40%, #080d18 100%);
+      position: relative;
+      overflow: hidden;
+      padding: 40px 16px;
+    }
+    .auth-wrapper::before {
+      content: '';
+      position: absolute;
+      width: 700px; height: 700px;
+      display: none;
+      background: radial-gradient(circle, rgba(0,212,255,0.07) 0%, transparent 70%);
+      top: -200px; right: -200px; border-radius: 50%;
+      pointer-events: none;
+    }
+    .auth-wrapper::after {
+      content: '';
+      position: absolute;
+      width: 500px; height: 500px;
+      display: none;
+      background: radial-gradient(circle, rgba(74,222,128,0.05) 0%, transparent 70%);
+      bottom: -150px; left: -150px; border-radius: 50%;
+      pointer-events: none;
+    }
+    .auth-card {
+      background: #111d30;
+      border: 1px solid #1e3a5f;
+      border-radius: 18px;
+      padding: 44px 40px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+      position: relative;
+      z-index: 1;
+    }
+    .auth-logo {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.1rem;
+      color: #00d4ff;
+      letter-spacing: 1px;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .auth-subtitle {
+      text-align: center;
+      color: #6b8aaa;
+      font-size: 0.85rem;
+      margin-bottom: 32px;
+    }
+    .auth-title {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.3rem;
+      color: #ffffff;
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .form-label {
+      color: #a0b4cc;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .form-control {
+      background: #0d1525;
+      border: 1px solid #1e3a5f;
+      color: #e0e6f0;
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-size: 0.92rem;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .form-control:focus {
+      background: #0d1525;
+      border-color: #00d4ff;
+      box-shadow: 0 0 0 3px rgba(0,212,255,0.12);
+      color: #e0e6f0;
+    }
+    .form-control::placeholder { color: #3a5070; }
+    .input-group-text {
+      background: #0d1525;
+      border: 1px solid #1e3a5f;
+      border-left: none;
+      color: #6b8aaa;
+      cursor: pointer;
+    }
+    .input-group .form-control { border-right: none; }
+    .btn-auth {
+      background: linear-gradient(135deg, #00d4ff, #0099cc);
+      border: none;
+      color: #0a0e1a;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 12px;
+      border-radius: 8px;
+      width: 100%;
+      letter-spacing: 0.5px;
+      transition: opacity .2s, transform .15s;
+      margin-top: 8px;
+    }
+    .btn-auth:hover { opacity: 0.9; transform: translateY(-1px); color: #0a0e1a; }
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 22px 0;
+      color: #2a4060;
+      font-size: 0.8rem;
+    }
+    .auth-divider::before, .auth-divider::after {
+      content: ''; flex: 1;
+      height: 1px; background: #1e3a5f;
+    }
+    .auth-link-text {
+      text-align: center;
+      color: #6b8aaa;
+      font-size: 0.88rem;
+    }
+    .auth-link-text a { color: #00d4ff; text-decoration: none; font-weight: 600; }
+    .auth-link-text a:hover { text-decoration: underline; }
+    .alert-auth {
+      border-radius: 8px;
+      font-size: 0.87rem;
+      padding: 10px 14px;
+      margin-bottom: 20px;
+    }
+    .alert-danger  { background: rgba(255,77,109,0.1); border: 1px solid rgba(255,77,109,0.3); color: #ff4d6d; }
+    .alert-success { background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.3); color: #4ade80; }
+    .sgcc-brand-icon {
+      font-size: 2.4rem;
+      display: block;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    .password-strength {
+      height: 4px;
+      border-radius: 2px;
+      margin-top: 6px;
+      transition: all .3s;
+      background: #1e3a5f;
+    }
+    .strength-text { font-size: 0.75rem; color: #6b8aaa; margin-top: 4px; }
+    .req-list { list-style: none; padding: 0; margin: 8px 0 0; }
+    .req-list li { font-size: 0.78rem; color: #4a6280; padding: 2px 0; transition: color .2s; }
+    .req-list li.met { color: #4ade80; }
+    .req-list li::before { content: '○ '; }
+    .req-list li.met::before { content: '✓ '; }
+    .form-text { color: #4a6280; font-size: 0.78rem; margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+  <div class="auth-wrapper">
+    <div class="auth-card">
+
+      <span class="sgcc-brand-icon">⚡</span>
+      <div class="auth-logo">SGCC Theft Detector</div>
+      <div class="auth-subtitle">State Grid Corporation of China — AI System</div>
+      <div class="auth-title">Create Account</div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert-auth alert-{{ 'danger' if category == 'error' else 'success' }}">
+            {{ '⚠️' if category == 'error' else '✅' }} {{ message }}
+          </div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" action="/register" id="registerForm">
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label">First Name</label>
+            <input type="text" name="first_name" class="form-control"
+                   placeholder="First name" required/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Last Name</label>
+            <input type="text" name="last_name" class="form-control"
+                   placeholder="Last name" required/>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Username</label>
+          <input type="text" name="username" id="regUsername" class="form-control"
+                 placeholder="Choose a username" required autocomplete="username"
+                 oninput="checkUsername(this)"/>
+          <div class="form-text" id="usernameHint">3–20 characters, letters/numbers/underscore only.</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Email Address</label>
+          <input type="email" name="email" class="form-control"
+                 placeholder="you@example.com" required autocomplete="email"/>
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label">Password</label>
+          <div class="input-group">
+            <input type="password" name="password" id="regPass" class="form-control"
+                   placeholder="Create a strong password" required
+                   oninput="checkStrength(this.value)"/>
+            <span class="input-group-text" onclick="togglePass('regPass', this)">👁️</span>
+          </div>
+          <div class="password-strength" id="strengthBar"></div>
+          <div class="strength-text" id="strengthText"></div>
+          <ul class="req-list" id="reqList">
+            <li id="req-len">At least 6 characters</li>
+            <li id="req-upper">One uppercase letter</li>
+            <li id="req-num">One number</li>
+          </ul>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Confirm Password</label>
+          <div class="input-group">
+            <input type="password" name="confirm_password" id="confirmPass" class="form-control"
+                   placeholder="Re-enter your password" required
+                   oninput="checkMatch()"/>
+            <span class="input-group-text" onclick="togglePass('confirmPass', this)">👁️</span>
+          </div>
+          <div class="form-text" id="matchMsg"></div>
+        </div>
+
+        <button type="submit" class="btn-auth" id="submitBtn">🚀 Create Account</button>
+      </form>
+
+      <div class="auth-divider">or</div>
+
+      <div class="auth-link-text">
+        Already have an account? <a href="/login">Sign In</a>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    function togglePass(id, btn) {
+      const input = document.getElementById(id);
+      if (input.type === 'password') { input.type = 'text'; btn.textContent = '🙈'; }
+      else { input.type = 'password'; btn.textContent = '👁️'; }
+    }
+
+    function checkStrength(val) {
+      const bar  = document.getElementById('strengthBar');
+      const txt  = document.getElementById('strengthText');
+      const reqLen   = document.getElementById('req-len');
+      const reqUpper = document.getElementById('req-upper');
+      const reqNum   = document.getElementById('req-num');
+
+      const hasLen   = val.length >= 6;
+      const hasUpper = /[A-Z]/.test(val);
+      const hasNum   = /[0-9]/.test(val);
+
+      reqLen.classList.toggle('met', hasLen);
+      reqUpper.classList.toggle('met', hasUpper);
+      reqNum.classList.toggle('met', hasNum);
+
+      const score = [hasLen, hasUpper, hasNum].filter(Boolean).length;
+      const levels = [
+        { w: '25%', bg: '#ff4d6d', label: 'Weak' },
+        { w: '60%', bg: '#f59e0b', label: 'Fair' },
+        { w: '100%', bg: '#4ade80', label: 'Strong' }
+      ];
+      if (val.length === 0) { bar.style.width = '0'; txt.textContent = ''; return; }
+      const lvl = levels[Math.max(score - 1, 0)];
+      bar.style.width = lvl.w;
+      bar.style.background = lvl.bg;
+      txt.textContent = `Password strength: ${lvl.label}`;
+      txt.style.color = lvl.bg;
+      checkMatch();
+    }
+
+    function checkMatch() {
+      const p1 = document.getElementById('regPass').value;
+      const p2 = document.getElementById('confirmPass').value;
+      const msg = document.getElementById('matchMsg');
+      if (!p2) { msg.textContent = ''; return; }
+      if (p1 === p2) { msg.textContent = '✓ Passwords match'; msg.style.color = '#4ade80'; }
+      else           { msg.textContent = '✗ Passwords do not match'; msg.style.color = '#ff4d6d'; }
+    }
+
+    function checkUsername(input) {
+      const hint = document.getElementById('usernameHint');
+      const val  = input.value;
+      const valid = /^[a-zA-Z0-9_]{3,20}$/.test(val);
+      if (val.length === 0) { hint.style.color = '#4a6280'; hint.textContent = '3–20 characters, letters/numbers/underscore only.'; return; }
+      if (valid) { hint.style.color = '#4ade80'; hint.textContent = '✓ Username looks good'; }
+      else       { hint.style.color = '#ff4d6d'; hint.textContent = '✗ Only letters, numbers, underscores. 3–20 chars.'; }
+    }
+  </script>
+</body>
+</html>

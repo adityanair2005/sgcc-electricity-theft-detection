@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SGCC Electricity Theft Detection</title>
+  <meta name="theme-color" content="#00d4ff"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-title" content="SGCC AI"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Full-page background ── */
+    html, body {
+      min-height: 100%;
+      background: #060810;
+      color: #e2eaf4;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Fixed full-page canvas behind everything */
+    #bgCanvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Everything sits above the canvas */
+    .page-wrap { position: relative; z-index: 1; }
+
+    /* ── Navbar ── */
+    .navbar {
+      background: rgba(6,8,16,0.75) !important;
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(0,212,255,0.08);
+    }
+    .navbar-brand { font-family: 'Orbitron', sans-serif; color: #00d4ff !important; font-size: 1rem; }
+    .nav-link { color: rgba(200,220,255,0.75) !important; font-size: .875rem; transition: color .2s; }
+    .nav-link:hover { color: #00d4ff !important; }
+
+    /* ── Hero ── */
+    .hero {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center;
+    }
+    .hero-badge {
+      display: inline-block;
+      padding: 4px 16px;
+      border: 1px solid rgba(0,212,255,0.3);
+      border-radius: 20px;
+      font-size: .75rem;
+      color: #00d4ff;
+      letter-spacing: .08em;
+      background: rgba(0,212,255,0.06);
+      margin-bottom: 1rem;
+    }
+    .hero-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(2rem, 6vw, 4.5rem);
+      line-height: 1.15;
+      background: linear-gradient(135deg, #ffffff 30%, #00d4ff 70%, #4ade80 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-sub { color: #7a9bb5; font-size: 1.05rem; max-width: 540px; margin: 0 auto; }
+    .btn-primary {
+      background: linear-gradient(135deg, #00b4d8, #00d4ff);
+      border: none; color: #060810; font-weight: 700;
+      border-radius: 8px; transition: transform .15s, box-shadow .15s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 20px rgba(0,212,255,.45); color: #060810; }
+    .btn-outline-light { border-color: rgba(255,255,255,.25); color: #d0e4f0; border-radius: 8px; transition: all .15s; }
+    .btn-outline-light:hover { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.5); color: #fff; }
+
+    /* ── Stats ── */
+    .stats-section { padding: 80px 0; }
+    .stat-card {
+      background: rgba(10,14,26,0.65);
+      border: 1px solid rgba(0,212,255,0.12);
+      border-radius: 16px;
+      padding: 32px 20px;
+      backdrop-filter: blur(8px);
+      transition: transform .2s, border-color .2s;
+    }
+    .stat-card:hover { transform: translateY(-4px); border-color: rgba(0,212,255,.35); }
+    .stat-card.red-card   { border-color: rgba(255,77,109,.2); }
+    .stat-card.green-card { border-color: rgba(74,222,128,.2); }
+    .stat-card.blue-card  { border-color: rgba(0,212,255,.2); }
+    .stat-icon { font-size: 1.6rem; margin-bottom: 10px; }
+    .stat-value { font-family: 'Orbitron', sans-serif; font-size: 2rem; font-weight: 700; color: #fff; }
+    .stat-card.red-card   .stat-value { color: #ff4d6d; }
+    .stat-card.green-card .stat-value { color: #4ade80; }
+    .stat-card.blue-card  .stat-value { color: #00d4ff; }
+    .stat-label { font-size: .8rem; color: #5a7a96; margin-top: 4px; letter-spacing: .06em; text-transform: uppercase; }
+
+    /* ── About ── */
+    .about-section { padding: 80px 0; }
+    .section-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.75rem;
+      background: linear-gradient(90deg, #fff, #00d4ff);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .about-list { list-style: none; padding: 0; }
+    .about-list li { padding: 8px 0; color: #7a9bb5; border-bottom: 1px solid rgba(255,255,255,.05); font-size: .9rem; }
+    .about-list li:last-child { border-bottom: none; }
+    .technique-card {
+      background: rgba(10,14,26,0.65);
+      border: 1px solid rgba(0,212,255,0.12);
+      border-radius: 16px;
+      padding: 28px;
+      backdrop-filter: blur(8px);
+    }
+    .technique-card h5 { color: #00d4ff; font-size: .85rem; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 18px; }
+    .technique-item { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.05); font-size: .875rem; color: #7a9bb5; }
+    .technique-item:last-child { border-bottom: none; }
+    .badge-tech {
+      display: inline-block;
+      background: rgba(0,212,255,.1);
+      border: 1px solid rgba(0,212,255,.3);
+      color: #00d4ff;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: .75rem;
+      margin-right: 8px;
+    }
+
+    /* ── Footer ── */
+    .footer {
+      border-top: 1px solid rgba(255,255,255,.06);
+      color: #3a5a72;
+      font-size: .8rem;
+      padding: 24px 0;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Full-page particle canvas (fixed, behind everything) -->
+<canvas id="bgCanvas"></canvas>
+
+<div class="page-wrap">
+
+  <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="/">⚡ SGCC Theft Detector</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto align-items-center">
+          <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="/dashboard">Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="/analysis">Analysis</a></li>
+          <li class="nav-item"><a class="nav-link" href="/report">Report</a></li>
+          <li class="nav-item"><a class="nav-link" href="/compare">Compare</a></li>
+          <li class="nav-item"><a class="nav-link" href="/consumer">Consumer</a></li>
+          <li class="nav-item"><a class="nav-link" href="/about">About</a></li>
+          <li class="nav-item"><a class="nav-link" href="/contact">Contact</a></li>
+          <li class="nav-item">
+            <a href="/admin"
+               style="color:#c084fc !important;background:rgba(168,85,247,0.12);
+                      border:1px solid rgba(168,85,247,0.3);border-radius:6px;
+                      padding:5px 12px;font-size:.875rem;text-decoration:none;font-weight:600;">
+              🛡️ Admin
+            </a>
+          </li>
+          <li class="nav-item ms-2">
+            <a href="/logout" class="btn btn-sm"
+               style="background:rgba(255,77,109,0.12);border:1px solid rgba(255,77,109,0.4);
+                      color:#ff4d6d;font-weight:600;padding:5px 14px;border-radius:6px;">
+              🚪 Logout
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── Hero ── -->
+  <section class="hero">
+    <div class="container text-white">
+      <div class="hero-badge mb-3">State Grid Corporation of China — SGCC Dataset</div>
+      <h1 class="hero-title">Electricity Theft<br>Detection System</h1>
+      <p class="hero-sub mt-3">
+        AI-powered anomaly detection on 42,372 consumer records.<br>
+        Using Random Forest ML to identify suspicious consumption patterns.
+      </p>
+      <div class="mt-4 d-flex justify-content-center gap-3 flex-wrap">
+        <a href="/dashboard" class="btn btn-primary btn-lg px-4">View Dashboard</a>
+        <a href="/analysis" class="btn btn-outline-light btn-lg px-4">Run Analysis</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Stats ── -->
+  <section class="stats-section">
+    <div class="container">
+      <div class="row g-4 justify-content-center">
+        <div class="col-md-3 col-sm-6">
+          <div class="stat-card text-center">
+            <div class="stat-icon">🏭</div>
+            <div class="stat-value" id="totalConsumers">42,372</div>
+            <div class="stat-label">Total Consumers</div>
+          </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+          <div class="stat-card text-center red-card">
+            <div class="stat-icon">🚨</div>
+            <div class="stat-value" id="theftCases">3,615</div>
+            <div class="stat-label">Theft Cases</div>
+          </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+          <div class="stat-card text-center green-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-value" id="normalCases">38,757</div>
+            <div class="stat-label">Normal Cases</div>
+          </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+          <div class="stat-card text-center blue-card">
+            <div class="stat-icon">🤖</div>
+            <div class="stat-value" id="modelAccuracy">91.96%</div>
+            <div class="stat-label">Model Accuracy</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── About ── -->
+  <section class="about-section">
+    <div class="container">
+      <div class="row align-items-center g-4">
+        <div class="col-md-6">
+          <h2 class="section-title">About the Dataset</h2>
+          <p class="mt-3" style="color:#a0b4cc;">The <strong style="color:#00d4ff;">SGCC Dataset</strong> is a publicly available benchmark for electricity theft detection, collected from the State Grid Corporation of China.</p>
+          <ul class="about-list mt-3">
+            <li>📅 Daily electricity readings over 1,036 days</li>
+            <li>👥 42,372 customer records</li>
+            <li>🏷️ Binary labels: Normal (0) vs Theft (1)</li>
+            <li>🔍 Used for anomaly detection &amp; classification</li>
+            <li>📊 Source: Kaggle — bensalem14/sgcc-dataset</li>
+          </ul>
+        </div>
+        <div class="col-md-6">
+          <div class="technique-card">
+            <h5>ML Techniques Applied</h5>
+            <div class="technique-item">
+              <span class="badge-tech">Random Forest</span> Primary classifier (100 trees)
+            </div>
+            <div class="technique-item">
+              <span class="badge-tech">Feature Importance</span> Top consumption day signals
+            </div>
+            <div class="technique-item">
+              <span class="badge-tech">Train / Test Split</span> 80% training, 20% testing
+            </div>
+            <div class="technique-item">
+              <span class="badge-tech">Stratified Split</span> Balanced class distribution
+            </div>
+            <div class="technique-item">
+              <span class="badge-tech">Accuracy Metric</span> sklearn accuracy_score
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer text-center">
+    <p class="mb-0">SGCC Electricity Theft Detection &nbsp;|&nbsp; B.Tech CSE Project &nbsp;|&nbsp; GSFC University</p>
+  </footer>
+
+</div><!-- /page-wrap -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+// ── Full-page Particle Network (fixed canvas, covers all sections) ──
+(function() {
+  const canvas = document.getElementById('bgCanvas');
+  const ctx    = canvas.getContext('2d');
+  let W, H, particles, sparks;
+  let mouse = { x: -999, y: -999 };
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function Particle() { this.init(); }
+  Particle.prototype.init = function() {
+    this.x     = Math.random() * W;
+    this.y     = Math.random() * H;
+    this.r     = Math.random() * 1.8 + 0.4;
+    this.vx    = (Math.random() - 0.5) * 0.35;
+    this.vy    = (Math.random() - 0.5) * 0.35;
+    this.alpha = Math.random() * 0.5 + 0.2;
+    this.pulse = Math.random() * Math.PI * 2;
+    const c = [
+      [0,212,255],
+      [74,222,128],
+      [168,85,247],
+      [56,189,248],
+      [251,191,36],
+    ];
+    this.rgb = c[Math.random() < 0.1 ? 4 : Math.floor(Math.random() * 4)];
+  };
+  Particle.prototype.update = function() {
+    this.x    += this.vx;
+    this.y    += this.vy;
+    this.pulse += 0.02;
+    const dx = this.x - mouse.x, dy = this.y - mouse.y;
+    const d  = Math.sqrt(dx*dx + dy*dy);
+    if (d < 100) { this.x += dx/d * 1.5; this.y += dy/d * 1.5; }
+    if (this.x < 0) this.x = W;
+    if (this.x > W) this.x = 0;
+    if (this.y < 0) this.y = H;
+    if (this.y > H) this.y = 0;
+  };
+  Particle.prototype.draw = function() {
+    const a = this.alpha * (0.7 + 0.3 * Math.sin(this.pulse));
+    const g = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.r * 4);
+    g.addColorStop(0, `rgba(${this.rgb},${a})`);
+    g.addColorStop(1, `rgba(${this.rgb},0)`);
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r * 4, 0, Math.PI * 2);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(${this.rgb},${a * 1.4})`; ctx.fill();
+  };
+
+  function Spark() { this.init(); }
+  Spark.prototype.init = function() {
+    this.x1    = Math.random() * W;
+    this.y1    = Math.random() * H;
+    const ang  = Math.random() * Math.PI * 2;
+    const len  = Math.random() * 120 + 40;
+    this.x2    = this.x1 + Math.cos(ang) * len;
+    this.y2    = this.y1 + Math.sin(ang) * len;
+    this.life  = 1;
+    this.decay = Math.random() * 0.05 + 0.03;
+    this.segs  = Math.floor(Math.random() * 6) + 4;
+    this.cyan  = Math.random() > 0.4;
+    this.width = Math.random() * 0.8 + 0.2;
+  };
+  Spark.prototype.update = function() {
+    this.life -= this.decay;
+    if (this.life <= 0) this.init();
+  };
+  Spark.prototype.draw = function() {
+    if (this.life > 0.6) return;
+    const a = this.life * 0.4;
+    ctx.beginPath();
+    ctx.moveTo(this.x1, this.y1);
+    const dx = (this.x2 - this.x1) / this.segs;
+    const dy = (this.y2 - this.y1) / this.segs;
+    for (let i = 1; i < this.segs; i++) {
+      ctx.lineTo(
+        this.x1 + dx*i + (Math.random()-0.5)*25,
+        this.y1 + dy*i + (Math.random()-0.5)*25
+      );
+    }
+    ctx.lineTo(this.x2, this.y2);
+    ctx.strokeStyle = this.cyan
+      ? `rgba(0,212,255,${a})`
+      : `rgba(74,222,128,${a * 0.7})`;
+    ctx.lineWidth  = this.width;
+    ctx.shadowBlur = 8;
+    ctx.shadowColor = this.cyan ? '#00d4ff' : '#4ade80';
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  };
+
+  function drawWeb() {
+    const MAX = 110;
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i+1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const d  = Math.sqrt(dx*dx + dy*dy);
+        if (d < MAX) {
+          const a = (1 - d/MAX) * 0.18;
+          const [r,g,b] = particles[i].rgb;
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(${r},${g},${b},${a})`;
+          ctx.lineWidth   = (1 - d/MAX) * 0.8;
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  function drawOrbs() {
+    const orbs = [
+      { x: W*0.15, y: H*0.3,  r: 220, rgb: '0,212,255',  a: 0.05 },
+      { x: W*0.85, y: H*0.2,  r: 180, rgb: '74,222,128', a: 0.04 },
+      { x: W*0.7,  y: H*0.75, r: 200, rgb: '168,85,247', a: 0.04 },
+      { x: W*0.3,  y: H*0.85, r: 160, rgb: '0,212,255',  a: 0.03 },
+      { x: W*0.5,  y: H*1.2,  r: 250, rgb: '74,222,128', a: 0.03 },
+    ];
+    orbs.forEach(o => {
+      const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r);
+      g.addColorStop(0, `rgba(${o.rgb},${o.a})`);
+      g.addColorStop(1, `rgba(${o.rgb},0)`);
+      ctx.beginPath();
+      ctx.arc(o.x, o.y, o.r, 0, Math.PI*2);
+      ctx.fillStyle = g; ctx.fill();
+    });
+  }
+
+  function init() {
+    resize();
+    particles = Array.from({length: 100}, () => new Particle());
+    sparks    = Array.from({length: 14},  () => new Spark());
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, W, H);
+    // Base fill
+    ctx.fillStyle = '#060810';
+    ctx.fillRect(0, 0, W, H);
+    drawOrbs();
+    drawWeb();
+    particles.forEach(p => { p.update(); p.draw(); });
+    sparks.forEach(s    => { s.update(); s.draw(); });
+    requestAnimationFrame(loop);
+  }
+
+  document.addEventListener('mousemove', e => {
+    mouse.x = e.clientX; mouse.y = e.clientY;
+  });
+  document.addEventListener('mouseleave', () => {
+    mouse.x = -999; mouse.y = -999;
+  });
+
+  window.addEventListener('resize', resize);
+  init();
+  loop();
+})();
+</script>
+
+<script>
+  fetch('/api/stats').then(r => r.json()).then(data => {
+    document.getElementById('totalConsumers').textContent = data.total_consumers.toLocaleString();
+    document.getElementById('theftCases').textContent     = data.theft_cases.toLocaleString();
+    document.getElementById('normalCases').textContent    = data.normal_cases.toLocaleString();
+    document.getElementById('modelAccuracy').textContent  = data.model_accuracy + '%';
+  });
+</script>
+
+</body>
+</html>

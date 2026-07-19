@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#00d4ff"/>
+  <title>Consumer Lookup — SGCC</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    /* ── Search Bar ── */
+    .search-wrap {
+      background: #111d30; border: 1px solid #1e3a5f;
+      border-radius: 14px; padding: 32px 36px; margin-bottom: 32px;
+    }
+    .search-title {
+      font-family:'Orbitron',monospace; color:#00d4ff;
+      font-size:1.1rem; margin-bottom:6px;
+    }
+    .search-sub { color:#6b8aaa; font-size:0.85rem; margin-bottom:22px; }
+    .search-input-wrap { position:relative; }
+    #searchInput {
+      background:#0d1525; border:1px solid #1e3a5f; color:#e0e6f0;
+      border-radius:10px; padding:14px 54px 14px 18px;
+      font-size:0.95rem; width:100%;
+      transition: border-color .2s, box-shadow .2s;
+      font-family:'Inter',sans-serif;
+    }
+    #searchInput:focus {
+      outline:none; border-color:#00d4ff;
+      box-shadow:0 0 0 3px rgba(0,212,255,0.12);
+    }
+    #searchInput::placeholder { color:#3a5070; }
+    .search-btn {
+      position:absolute; right:8px; top:50%; transform:translateY(-50%);
+      background:linear-gradient(135deg,#00d4ff,#0099cc);
+      border:none; border-radius:7px; padding:8px 18px;
+      color:#0a0e1a; font-weight:700; font-size:0.85rem; cursor:pointer;
+      transition:opacity .2s;
+    }
+    .search-btn:hover { opacity:0.85; }
+    .suggestions-box {
+      position:absolute; top:calc(100% + 6px); left:0; right:0; z-index:100;
+      background:#111d30; border:1px solid #1e3a5f; border-radius:10px;
+      overflow:hidden; display:none; box-shadow:0 12px 30px rgba(0,0,0,0.4);
+    }
+    .suggestion-item {
+      padding:10px 16px; color:#a0b4cc; cursor:pointer;
+      font-size:0.88rem; transition:background .15s;
+      border-bottom:1px solid #1a2d45; font-family:monospace;
+    }
+    .suggestion-item:last-child { border-bottom:none; }
+    .suggestion-item:hover { background:#1a2d45; color:#00d4ff; }
+
+    /* ── Result Section ── */
+    #resultSection { display:none; }
+
+    /* ── Hero Card ── */
+    .consumer-hero {
+      background: linear-gradient(135deg,#111d30,#0d1f3c);
+      border:1px solid #1e3a5f; border-radius:16px; padding:30px 32px;
+      margin-bottom:24px; position:relative; overflow:hidden;
+    }
+    .consumer-hero::before {
+      content:''; position:absolute; width:300px; height:300px;
+      background:radial-gradient(circle,rgba(0,212,255,0.07) 0%,transparent 70%);
+      top:-80px; right:-80px; border-radius:50%; pointer-events:none;
+    }
+    .cons-id-badge {
+      font-family:monospace; font-size:0.78rem; color:#6b8aaa;
+      background:#0d1525; border:1px solid #1e3a5f;
+      padding:4px 12px; border-radius:20px; display:inline-block;
+      margin-bottom:12px; letter-spacing:0.5px;
+    }
+    .cons-status-badge {
+      display:inline-flex; align-items:center; gap:8px;
+      padding:8px 20px; border-radius:8px; font-weight:700;
+      font-size:0.95rem; margin-bottom:20px;
+    }
+    .badge-theft-big  { background:rgba(255,77,109,0.15); border:1px solid rgba(255,77,109,0.4); color:#ff4d6d; }
+    .badge-normal-big { background:rgba(74,222,128,0.12); border:1px solid rgba(74,222,128,0.3); color:#4ade80; }
+
+    /* ── Stat Grid ── */
+    .stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; margin-bottom:24px; }
+    .stat-tile {
+      background:#0d1525; border:1px solid #1e3a5f; border-radius:10px;
+      padding:16px; text-align:center; transition:border-color .2s;
+    }
+    .stat-tile:hover { border-color:#00d4ff; }
+    .stat-tile-val { font-family:'Orbitron',monospace; font-size:1.2rem; color:#00d4ff; font-weight:700; }
+    .stat-tile-val.red   { color:#ff4d6d; }
+    .stat-tile-val.green { color:#4ade80; }
+    .stat-tile-val.amber { color:#f59e0b; }
+    .stat-tile-lbl { font-size:0.75rem; color:#6b8aaa; margin-top:4px; }
+
+    /* ── Export Bar ── */
+    .export-bar {
+      display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+      background:#0d1525; border:1px solid #1e3a5f; border-radius:10px;
+      padding:12px 18px; margin-bottom:0;
+    }
+    .export-bar-label {
+      font-size:0.78rem; color:#6b8aaa; font-weight:600;
+      text-transform:uppercase; letter-spacing:0.7px; margin-right:4px;
+    }
+    .btn-export {
+      display:inline-flex; align-items:center; gap:6px;
+      padding:7px 16px; border-radius:7px; font-size:0.82rem;
+      font-weight:600; text-decoration:none; cursor:pointer;
+      border:1px solid; transition:all .2s; white-space:nowrap;
+    }
+    .btn-export-pdf {
+      background:rgba(255,71,87,0.1); border-color:rgba(255,71,87,0.4);
+      color:#ff4757;
+    }
+    .btn-export-pdf:hover {
+      background:rgba(255,71,87,0.2); border-color:#ff4757; color:#ff4757;
+    }
+    .btn-export-excel {
+      background:rgba(0,255,136,0.08); border-color:rgba(0,255,136,0.3);
+      color:#00ff88;
+    }
+    .btn-export-excel:hover {
+      background:rgba(0,255,136,0.18); border-color:#00ff88; color:#00ff88;
+    }
+    .btn-export-disabled {
+      opacity:0.35; pointer-events:none; cursor:not-allowed;
+    }
+
+    /* ── Prediction Card ── */
+    .pred-card {
+      background:#111d30; border:1px solid #1e3a5f; border-radius:14px; padding:24px;
+    }
+    .pred-header { font-size:0.85rem; color:#6b8aaa; font-weight:600; margin-bottom:14px; text-transform:uppercase; letter-spacing:0.8px; }
+    .pred-main { display:flex; align-items:center; gap:16px; margin-bottom:16px; }
+    .pred-label { font-family:'Orbitron',monospace; font-size:1.5rem; font-weight:700; }
+    .pred-label.theft  { color:#ff4d6d; }
+    .pred-label.normal { color:#4ade80; }
+    .confidence-bar-wrap { flex:1; }
+    .confidence-bar-bg {
+      height:10px; background:#1a2d45; border-radius:5px; overflow:hidden; margin-bottom:6px;
+    }
+    .confidence-bar-fill { height:100%; border-radius:5px; transition:width 1s ease; }
+    .bar-theft  { background:linear-gradient(90deg,#ff4d6d,#ff6b8a); }
+    .bar-normal { background:linear-gradient(90deg,#4ade80,#22c55e); }
+    .conf-pct { font-size:0.88rem; color:#a0b4cc; }
+    .actual-row { display:flex; align-items:center; gap:10px; padding-top:12px; border-top:1px solid #1e3a5f; }
+    .actual-label { font-size:0.82rem; color:#6b8aaa; }
+    .result-correct { background:rgba(74,222,128,0.12); border:1px solid rgba(74,222,128,0.3); color:#4ade80; padding:3px 12px; border-radius:4px; font-size:0.8rem; font-weight:600; }
+    .result-wrong   { background:rgba(255,77,109,0.12); border:1px solid rgba(255,77,109,0.3); color:#ff4d6d; padding:3px 12px; border-radius:4px; font-size:0.8rem; font-weight:600; }
+
+    /* ── Chart Cards ── */
+    .chart-card-c { background:#111d30; border:1px solid #1e3a5f; border-radius:14px; padding:22px; margin-bottom:24px; }
+    .chart-card-c .ct { color:#a0b4cc; font-size:0.85rem; font-weight:600; margin-bottom:16px; text-transform:uppercase; letter-spacing:0.6px; }
+
+    /* ── Comparison Table ── */
+    .cmp-table { width:100%; border-collapse:collapse; }
+    .cmp-table th { color:#6b8aaa; font-size:0.78rem; text-transform:uppercase; letter-spacing:0.6px; padding:8px 12px; border-bottom:1px solid #1e3a5f; text-align:left; }
+    .cmp-table td { padding:10px 12px; border-bottom:1px solid #131f32; font-size:0.88rem; color:#c0d0e0; }
+    .cmp-table tr:last-child td { border-bottom:none; }
+    .cmp-table .highlight { color:#00d4ff; font-weight:600; }
+
+    /* ── Error / Loading ── */
+    .lookup-error { background:rgba(255,77,109,0.08); border:1px solid rgba(255,77,109,0.25); border-radius:10px; padding:20px; color:#ff4d6d; text-align:center; margin-top:16px; }
+    .loading-pulse { animation:pulse 1.2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    /* ── Tabs ── */
+    .c-tabs { display:flex; gap:6px; margin-bottom:24px; border-bottom:1px solid #1e3a5f; padding-bottom:0; }
+    .c-tab {
+      padding:9px 20px; border-radius:8px 8px 0 0; font-size:0.85rem;
+      font-weight:600; cursor:pointer; color:#6b8aaa;
+      border:1px solid transparent; border-bottom:none; background:transparent;
+      transition:all .2s; margin-bottom:-1px;
+    }
+    .c-tab.active { color:#00d4ff; border-color:#1e3a5f; background:#111d30; border-bottom-color:#111d30; }
+    .c-tab:hover:not(.active) { color:#a0b4cc; }
+    .c-panel { display:none; }
+    .c-panel.active { display:block; }
+  </style>
+  <style>
+    html, body { background: #0a0e1a !important; }
+    body { background: #0a0e1a !important; }
+    .inner-page { background: transparent !important; }
+    .page-content { background: transparent !important; }
+    .stats-section { background: rgba(13,21,37,0.7) !important; }
+    .about-section { background: rgba(10,14,26,0.6) !important; }
+  </style>
+</head>
+<body class="inner-page" style="min-height:100vh;display:flex;flex-direction:column;">
+  <canvas id="bgCanvas" style="position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;pointer-events:none;"></canvas>
+
+  <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="/">⚡ SGCC Theft Detector</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto align-items-center">
+          <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="/dashboard">Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="/analysis">Analysis</a></li>
+          <li class="nav-item"><a class="nav-link" href="/report">Report</a></li>
+          <li class="nav-item"><a class="nav-link" href="/compare">Compare</a></li>
+          <li class="nav-item"><a class="nav-link active" href="/consumer">Consumer</a></li>
+          <li class="nav-item"><a class="nav-link" href="/about">About</a></li>
+          <li class="nav-item"><a class="nav-link" href="/contact">Contact</a></li>
+          <li class="nav-item ms-2">
+            <a href="/logout" class="btn btn-sm"
+               style="background:rgba(255,77,109,0.12);border:1px solid rgba(255,77,109,0.4);
+                      color:#ff4d6d;font-weight:600;padding:5px 14px;border-radius:6px;">
+              🚪 Logout
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container page-content" style="flex:1;">
+    <h2 class="page-title">🔎 Individual Consumer Lookup</h2>
+    <p style="color:#6b8aaa;margin-bottom:28px;font-size:0.9rem;">
+      Search any consumer by their ID to view full prediction, consumption analysis, and comparison report.
+    </p>
+
+    <!-- ── Search Box ── -->
+    <div class="search-wrap">
+      <div class="search-title">Consumer ID Search</div>
+      <div class="search-sub">Enter a full or partial Consumer ID from the SGCC dataset (e.g. 0387DD8A...)</div>
+      <div class="search-input-wrap">
+        <input type="text" id="searchInput" placeholder="Type Consumer ID and press Enter or click Search…"
+               oninput="onSearchInput()" onkeydown="if(event.key==='Enter') doSearch()"/>
+        <button class="search-btn" onclick="doSearch()">Search</button>
+        <div class="suggestions-box" id="suggestBox"></div>
+      </div>
+      <div id="errorMsg" class="lookup-error mt-3" style="display:none;"></div>
+    </div>
+
+    <!-- ── Result Section ── -->
+    <div id="resultSection">
+
+      <!-- Hero -->
+      <div class="consumer-hero">
+        <div class="cons-id-badge" id="heroId">—</div>
+        <br>
+        <span class="cons-status-badge" id="heroBadge">—</span>
+        <div class="stat-grid" id="statGrid"></div>
+
+        <!-- Export Bar -->
+        <div class="export-bar">
+          <span class="export-bar-label">📤 Export</span>
+          <a id="exportPdfBtn" href="#" target="_blank"
+             class="btn-export btn-export-pdf btn-export-disabled">
+            📄 PDF Report
+          </a>
+          <a id="exportExcelBtn" href="#" target="_blank"
+             class="btn-export btn-export-excel btn-export-disabled">
+            📊 Excel Data
+          </a>
+          <span style="margin-left:auto;font-size:0.75rem;color:#3a5070;" id="exportHint">
+            Search a consumer to enable export
+          </span>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="c-tabs">
+        <button class="c-tab active" onclick="switchTab('prediction')">⚡ Prediction</button>
+        <button class="c-tab" onclick="switchTab('trend')">📈 Trend</button>
+        <button class="c-tab" onclick="switchTab('monthly')">📅 Monthly</button>
+        <button class="c-tab" onclick="switchTab('yearly')">📊 Yearly</button>
+        <button class="c-tab" onclick="switchTab('compare')">⚖️ Comparison</button>
+      </div>
+
+      <!-- Tab: Prediction -->
+      <div class="c-panel active" id="tab-prediction">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="pred-card">
+              <div class="pred-header">🤖 ML Prediction</div>
+              <div class="pred-main">
+                <div class="pred-label" id="predLabel">—</div>
+                <div class="confidence-bar-wrap">
+                  <div class="confidence-bar-bg">
+                    <div class="confidence-bar-fill" id="confBar" style="width:0%"></div>
+                  </div>
+                  <div class="conf-pct"><span id="confPct">0</span>% Confidence</div>
+                </div>
+              </div>
+              <div class="actual-row">
+                <span class="actual-label">Actual Label:</span>
+                <span id="actualBadge">—</span>
+                <span id="resultBadge" style="margin-left:auto">—</span>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="pred-card">
+              <div class="pred-header">📋 Consumer Summary</div>
+              <table class="cmp-table" id="summaryTable"></table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Trend (last 60 days) -->
+      <div class="c-panel" id="tab-trend">
+        <div class="chart-card-c">
+          <div class="ct">📈 Last 60 Days — Daily Consumption</div>
+          <canvas id="trendChart" height="90"></canvas>
+        </div>
+      </div>
+
+      <!-- Tab: Monthly -->
+      <div class="c-panel" id="tab-monthly">
+        <div class="chart-card-c">
+          <div class="ct">📅 Monthly Consumption (kWh)</div>
+          <canvas id="monthlyChart" height="90"></canvas>
+        </div>
+      </div>
+
+      <!-- Tab: Yearly -->
+      <div class="c-panel" id="tab-yearly">
+        <div class="chart-card-c">
+          <div class="ct">📊 Yearly Consumption (kWh)</div>
+          <canvas id="yearlyChart" height="80"></canvas>
+        </div>
+      </div>
+
+      <!-- Tab: Comparison -->
+      <div class="c-panel" id="tab-compare">
+        <div class="chart-card-c">
+          <div class="ct">⚖️ This Consumer vs Dataset Averages</div>
+          <canvas id="compareChart" height="70"></canvas>
+          <div class="mt-4">
+            <table class="cmp-table" id="cmpTable"></table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /resultSection -->
+  </div>
+
+  <footer class="footer text-center py-3 mt-auto">
+    <p class="mb-0">SGCC Electricity Theft Detection &nbsp;|&nbsp; B.Tech CSE Project &nbsp;|&nbsp; GSFC University</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/pwa.js') }}"></script>
+  <script>
+    let charts = {};
+    let searchTimer = null;
+    let currentData = null;
+
+    // ── Tab switching ──
+    function switchTab(name) {
+      document.querySelectorAll('.c-tab').forEach((t,i) => {
+        const tabs = ['prediction','trend','monthly','yearly','compare'];
+        t.classList.toggle('active', tabs[i] === name);
+      });
+      document.querySelectorAll('.c-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+    }
+
+    // ── Search suggestions ──
+    function onSearchInput() {
+      clearTimeout(searchTimer);
+      const q = document.getElementById('searchInput').value.trim();
+      if (q.length < 3) { hideSuggestions(); return; }
+      searchTimer = setTimeout(() => fetchSuggestions(q), 300);
+    }
+
+    async function fetchSuggestions(q) {
+      try {
+        const res  = await fetch(`/api/consumer/search/${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (data.results && data.results.length > 0) showSuggestions(data.results);
+        else hideSuggestions();
+      } catch(e) { hideSuggestions(); }
+    }
+
+    function showSuggestions(results) {
+      const box = document.getElementById('suggestBox');
+      box.innerHTML = results.map(r =>
+        `<div class="suggestion-item" onclick="selectSuggestion('${r}')">${r}</div>`
+      ).join('');
+      box.style.display = 'block';
+    }
+
+    function hideSuggestions() {
+      document.getElementById('suggestBox').style.display = 'none';
+    }
+
+    function selectSuggestion(id) {
+      document.getElementById('searchInput').value = id;
+      hideSuggestions();
+      doSearch();
+    }
+
+    // ── Main search ──
+    async function doSearch() {
+      hideSuggestions();
+      const id  = document.getElementById('searchInput').value.trim();
+      const err = document.getElementById('errorMsg');
+      if (!id) { err.style.display='block'; err.textContent='⚠️ Please enter a Consumer ID.'; return; }
+      err.style.display = 'none';
+      document.getElementById('resultSection').style.display = 'none';
+
+      // Show loading
+      err.style.display = 'block';
+      err.style.background = 'rgba(0,212,255,0.06)';
+      err.style.borderColor = 'rgba(0,212,255,0.2)';
+      err.style.color = '#00d4ff';
+      err.innerHTML = '<span class="loading-pulse">⏳ Loading consumer data…</span>';
+
+      try {
+        const res  = await fetch(`/api/consumer/${encodeURIComponent(id)}`);
+        const data = await res.json();
+        if (res.status === 404 || data.error) {
+          err.style.background = 'rgba(255,77,109,0.08)';
+          err.style.borderColor = 'rgba(255,77,109,0.25)';
+          err.style.color = '#ff4d6d';
+          err.textContent = `⚠️ Consumer "${id}" not found in dataset.`;
+          return;
+        }
+        err.style.display = 'none';
+        currentData = data;
+        renderResult(data);
+      } catch(e) {
+        err.style.background = 'rgba(255,77,109,0.08)';
+        err.style.borderColor = 'rgba(255,77,109,0.25)';
+        err.style.color = '#ff4d6d';
+        err.textContent = '⚠️ Server error. Please try again.';
+      }
+    }
+
+    // ── Update export buttons ──
+    function updateExportButtons(consId) {
+      const pdfBtn   = document.getElementById('exportPdfBtn');
+      const excelBtn = document.getElementById('exportExcelBtn');
+      const hint     = document.getElementById('exportHint');
+
+      pdfBtn.href   = `/export/consumer/${encodeURIComponent(consId)}/pdf`;
+      excelBtn.href = `/export/consumer/${encodeURIComponent(consId)}/excel`;
+
+      pdfBtn.classList.remove('btn-export-disabled');
+      excelBtn.classList.remove('btn-export-disabled');
+      hint.textContent = `Consumer: ${consId}`;
+    }
+
+    // ── Render everything ──
+    function renderResult(d) {
+      const isTheft  = d.flag === 1;
+      const predTheft = d.prediction === 1;
+
+      // Hero
+      document.getElementById('heroId').textContent = '🆔 ' + d.cons_id;
+      const badge = document.getElementById('heroBadge');
+      badge.textContent = (isTheft ? '⚡ Theft — Suspicious Consumer' : '✅ Normal — Legitimate Consumer');
+      badge.className = 'cons-status-badge ' + (isTheft ? 'badge-theft-big' : 'badge-normal-big');
+
+      // Stat Grid
+      const grid = document.getElementById('statGrid');
+      const tiles = [
+        { val: d.total_consumption.toLocaleString() + ' kWh', lbl: 'Total Consumption',   cls: '' },
+        { val: d.avg_daily + ' kWh',                          lbl: 'Avg Daily (all days)', cls: '' },
+        { val: d.avg_active_daily + ' kWh',                   lbl: 'Avg Daily (active)',   cls: '' },
+        { val: d.max_day_value + ' kWh',                      lbl: 'Peak Day Value',        cls: 'amber' },
+        { val: d.active_days,                                  lbl: 'Active Days',           cls: 'green' },
+        { val: d.zero_days,                                    lbl: 'Zero-Reading Days',     cls: d.zero_days > 200 ? 'red' : '' },
+        { val: d.confidence + '%',                             lbl: 'Theft Probability',     cls: d.confidence >= 70 ? 'red' : d.confidence >= 40 ? 'amber' : 'green' },
+        { val: d.pred_label,                                   lbl: 'ML Prediction',         cls: predTheft ? 'red' : 'green' },
+      ];
+      grid.innerHTML = tiles.map(t =>
+        `<div class="stat-tile">
+          <div class="stat-tile-val ${t.cls}">${t.val}</div>
+          <div class="stat-tile-lbl">${t.lbl}</div>
+        </div>`
+      ).join('');
+
+      // Enable export buttons
+      updateExportButtons(d.cons_id);
+
+      // Prediction tab
+      const pl = document.getElementById('predLabel');
+      pl.textContent = d.pred_label;
+      pl.className = 'pred-label ' + (predTheft ? 'theft' : 'normal');
+
+      const bar = document.getElementById('confBar');
+      bar.style.width = d.confidence + '%';
+      bar.className = 'confidence-bar-fill ' + (predTheft ? 'bar-theft' : 'bar-normal');
+      document.getElementById('confPct').textContent = d.confidence;
+
+      const ab = document.getElementById('actualBadge');
+      ab.textContent = d.flag_label;
+      ab.className = d.flag === 1 ? 'badge-theft' : 'badge-normal';
+
+      const rb = document.getElementById('resultBadge');
+      rb.textContent = d.correct ? '✓ Correct' : '✗ Wrong';
+      rb.className = d.correct ? 'result-correct' : 'result-wrong';
+
+      document.getElementById('summaryTable').innerHTML = `
+        <tr><th>Consumer ID</th><td class="highlight">${d.cons_id}</td></tr>
+        <tr><th>Actual Label</th><td>${d.flag_label}</td></tr>
+        <tr><th>ML Prediction</th><td>${d.pred_label}</td></tr>
+        <tr><th>Confidence</th><td>${d.confidence}%</td></tr>
+        <tr><th>Total kWh</th><td>${d.total_consumption.toLocaleString()}</td></tr>
+        <tr><th>Peak Day</th><td>${d.max_day_date} (${d.max_day_value} kWh)</td></tr>
+        <tr><th>Active Days</th><td>${d.active_days} / ${d.total_days}</td></tr>
+        <tr><th>Zero Days</th><td>${d.zero_days}</td></tr>
+      `;
+
+      // Destroy old charts
+      Object.values(charts).forEach(c => c.destroy());
+      charts = {};
+
+      // Trend chart (last 60 days)
+      charts.trend = new Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: {
+          labels: d.recent_dates,
+          datasets: [{
+            label: 'Daily kWh',
+            data: d.recent_values,
+            borderColor: predTheft ? '#ff4d6d' : '#00d4ff',
+            backgroundColor: predTheft ? 'rgba(255,77,109,0.08)' : 'rgba(0,212,255,0.08)',
+            borderWidth: 2, pointRadius: 0, fill: true, tension: 0.3
+          }]
+        },
+        options: chartOpts('kWh')
+      });
+
+      // Monthly chart
+      charts.monthly = new Chart(document.getElementById('monthlyChart'), {
+        type: 'bar',
+        data: {
+          labels: d.monthly_labels,
+          datasets: [{
+            label: 'Monthly kWh',
+            data: d.monthly_values,
+            backgroundColor: predTheft ? 'rgba(255,77,109,0.6)' : 'rgba(0,212,255,0.6)',
+            borderColor:     predTheft ? '#ff4d6d' : '#00d4ff',
+            borderWidth: 1, borderRadius: 4
+          }]
+        },
+        options: chartOpts('kWh')
+      });
+
+      // Yearly chart
+      charts.yearly = new Chart(document.getElementById('yearlyChart'), {
+        type: 'bar',
+        data: {
+          labels: d.yearly_labels,
+          datasets: [{
+            label: 'Yearly kWh',
+            data: d.yearly_values,
+            backgroundColor: ['rgba(0,212,255,0.7)','rgba(74,222,128,0.7)','rgba(245,158,11,0.7)','rgba(168,85,247,0.7)'],
+            borderRadius: 6, borderWidth: 0
+          }]
+        },
+        options: chartOpts('kWh')
+      });
+
+      // Comparison chart
+      charts.compare = new Chart(document.getElementById('compareChart'), {
+        type: 'bar',
+        data: {
+          labels: ['This Consumer (Avg Daily)', 'Avg Normal Consumer', 'Avg Theft Consumer'],
+          datasets: [{
+            label: 'Avg Daily kWh',
+            data: [d.avg_active_daily, d.avg_normal_class, d.avg_theft_class],
+            backgroundColor: ['rgba(0,212,255,0.7)','rgba(74,222,128,0.6)','rgba(255,77,109,0.6)'],
+            borderRadius: 6, borderWidth: 0
+          }]
+        },
+        options: chartOpts('kWh', true)
+      });
+
+      // Comparison table
+      document.getElementById('cmpTable').innerHTML = `
+        <tr>
+          <th>Metric</th>
+          <th>This Consumer</th>
+          <th>Avg Normal</th>
+          <th>Avg Theft</th>
+        </tr>
+        <tr>
+          <td>Avg Daily (active days)</td>
+          <td class="highlight">${d.avg_active_daily} kWh</td>
+          <td>${d.avg_normal_class} kWh</td>
+          <td>${d.avg_theft_class} kWh</td>
+        </tr>
+        <tr>
+          <td>Total Consumption</td>
+          <td class="highlight">${d.total_consumption.toLocaleString()} kWh</td>
+          <td>—</td><td>—</td>
+        </tr>
+        <tr>
+          <td>Zero-Reading Days</td>
+          <td class="highlight">${d.zero_days}</td>
+          <td>—</td><td>—</td>
+        </tr>
+        <tr>
+          <td>Active Days</td>
+          <td class="highlight">${d.active_days} / ${d.total_days}</td>
+          <td>—</td><td>—</td>
+        </tr>
+      `;
+
+      // Show result section and reset to prediction tab
+      switchTab('prediction');
+      document.getElementById('resultSection').style.display = 'block';
+      document.getElementById('resultSection').scrollIntoView({behavior:'smooth', block:'start'});
+    }
+
+    function chartOpts(yLabel, horizontal=false) {
+      return {
+        responsive: true,
+        indexAxis: horizontal ? 'y' : 'x',
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks:{color:'#6b8aaa',font:{size:10},maxRotation:45}, grid:{color:'#1a2d45'} },
+          y: { ticks:{color:'#6b8aaa',font:{size:10}}, grid:{color:'#1a2d45'}, title:{display:true,text:yLabel,color:'#6b8aaa',font:{size:11}} }
+        }
+      };
+    }
+
+    // Close suggestions on outside click
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.search-input-wrap')) hideSuggestions();
+    });
+  </script>
+  <script>
+  (function() {
+    const canvas = document.getElementById('bgCanvas');
+    const ctx = canvas.getContext('2d');
+    let W, H, particles, sparks;
+    let mouse = {x:-999,y:-999};
+    function resize(){ W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; }
+    function Particle(){ this.init(); }
+    Particle.prototype.init = function(){
+      this.x=Math.random()*W; this.y=Math.random()*H;
+      this.r=Math.random()*1.6+0.3;
+      this.vx=(Math.random()-0.5)*0.3; this.vy=(Math.random()-0.5)*0.3;
+      this.alpha=Math.random()*0.45+0.15; this.pulse=Math.random()*Math.PI*2;
+      const c=[[0,212,255],[74,222,128],[168,85,247],[56,189,248],[251,191,36]];
+      this.rgb=c[Math.random()<0.08?4:Math.floor(Math.random()*4)];
+    };
+    Particle.prototype.update=function(){
+      this.x+=this.vx; this.y+=this.vy; this.pulse+=0.018;
+      const dx=this.x-mouse.x,dy=this.y-mouse.y,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<90){this.x+=dx/d*1.2;this.y+=dy/d*1.2;}
+      if(this.x<0)this.x=W; if(this.x>W)this.x=0;
+      if(this.y<0)this.y=H; if(this.y>H)this.y=0;
+    };
+    Particle.prototype.draw=function(){
+      const a=this.alpha*(0.7+0.3*Math.sin(this.pulse));
+      const g=ctx.createRadialGradient(this.x,this.y,0,this.x,this.y,this.r*4);
+      g.addColorStop(0,`rgba(${this.rgb},${a})`); g.addColorStop(1,`rgba(${this.rgb},0)`);
+      ctx.beginPath(); ctx.arc(this.x,this.y,this.r*4,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+      ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${this.rgb},${Math.min(a*1.5,1)})`; ctx.fill();
+    };
+    function Spark(){this.init();}
+    Spark.prototype.init=function(){
+      this.x1=Math.random()*W; this.y1=Math.random()*H;
+      const ang=Math.random()*Math.PI*2,len=Math.random()*100+30;
+      this.x2=this.x1+Math.cos(ang)*len; this.y2=this.y1+Math.sin(ang)*len;
+      this.life=1; this.decay=Math.random()*0.04+0.025;
+      this.segs=Math.floor(Math.random()*5)+3;
+      this.cyan=Math.random()>0.4; this.w=Math.random()*0.7+0.2;
+    };
+    Spark.prototype.update=function(){this.life-=this.decay;if(this.life<=0)this.init();};
+    Spark.prototype.draw=function(){
+      if(this.life>0.55)return;
+      const a=this.life*0.35;
+      ctx.beginPath(); ctx.moveTo(this.x1,this.y1);
+      const dx=(this.x2-this.x1)/this.segs,dy=(this.y2-this.y1)/this.segs;
+      for(let i=1;i<this.segs;i++){
+        ctx.lineTo(this.x1+dx*i+(Math.random()-0.5)*20,this.y1+dy*i+(Math.random()-0.5)*20);
+      }
+      ctx.lineTo(this.x2,this.y2);
+      ctx.strokeStyle=this.cyan?`rgba(0,212,255,${a})`:`rgba(74,222,128,${a*0.7})`;
+      ctx.lineWidth=this.w; ctx.shadowBlur=6;
+      ctx.shadowColor=this.cyan?'#00d4ff':'#4ade80'; ctx.stroke(); ctx.shadowBlur=0;
+    };
+    function drawOrbs(){
+      [{x:W*0.1,y:H*0.25,r:220,rgb:'0,212,255',a:0.04},
+       {x:W*0.9,y:H*0.15,r:180,rgb:'74,222,128',a:0.03},
+       {x:W*0.7,y:H*0.75,r:200,rgb:'168,85,247',a:0.025},
+       {x:W*0.3,y:H*0.85,r:160,rgb:'56,189,248',a:0.02}].forEach(o=>{
+        const g=ctx.createRadialGradient(o.x,o.y,0,o.x,o.y,o.r);
+        g.addColorStop(0,`rgba(${o.rgb},${o.a})`); g.addColorStop(1,`rgba(${o.rgb},0)`);
+        ctx.beginPath(); ctx.arc(o.x,o.y,o.r,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+      });
+    }
+    function drawWeb(){
+      const MAX=100;
+      for(let i=0;i<particles.length;i++){
+        for(let j=i+1;j<particles.length;j++){
+          const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y;
+          const d=Math.sqrt(dx*dx+dy*dy);
+          if(d<MAX){
+            const a=(1-d/MAX)*0.14;
+            const [r,g,b]=particles[i].rgb;
+            ctx.beginPath(); ctx.moveTo(particles[i].x,particles[i].y);
+            ctx.lineTo(particles[j].x,particles[j].y);
+            ctx.strokeStyle=`rgba(${r},${g},${b},${a})`;
+            ctx.lineWidth=(1-d/MAX)*0.7; ctx.stroke();
+          }
+        }
+      }
+    }
+    function loop(){
+      ctx.clearRect(0,0,W,H); drawOrbs(); drawWeb();
+      particles.forEach(p=>{p.update();p.draw();});
+      sparks.forEach(s=>{s.update();s.draw();});
+      requestAnimationFrame(loop);
+    }
+    document.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
+    document.addEventListener('mouseleave',()=>{mouse.x=-999;mouse.y=-999;});
+    window.addEventListener('resize',resize);
+    resize();
+    particles=Array.from({length:70},()=>new Particle());
+    sparks=Array.from({length:10},()=>new Spark());
+    loop();
+  })();
+  </script>
+</body>
+</html>

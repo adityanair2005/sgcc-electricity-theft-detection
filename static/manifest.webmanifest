@@ -1,0 +1,40 @@
+{
+  "name": "SGCC Electricity Theft Detection",
+  "short_name": "SGCC AI",
+  "description": "AI-assisted dashboard for SGCC electricity theft detection, model metrics, predictions, and risk insights.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0a0e1a",
+  "theme_color": "#00d4ff",
+  "categories": ["education", "utilities", "productivity"],
+  "icons": [
+    {
+      "src": "/static/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "description": "Open model charts and dataset metrics.",
+      "url": "/dashboard"
+    },
+    {
+      "name": "AI Analysis",
+      "short_name": "Analysis",
+      "description": "Open prediction analysis with the AI assistant.",
+      "url": "/analysis"
+    },
+    {
+      "name": "Report",
+      "short_name": "Report",
+      "description": "Open performance metrics and risk table.",
+      "url": "/report"
+    }
+  ]
+}

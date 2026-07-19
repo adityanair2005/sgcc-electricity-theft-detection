@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#00d4ff"/>
+  <title>Admin Dashboard — SGCC</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    html, body { background: #0a0e1a !important; }
+    .inner-page, .page-content { background: transparent !important; }
+
+    /* ── Stat Cards ── */
+    .admin-stat {
+      background: #111d30; border: 1px solid #1e3a5f;
+      border-radius: 14px; padding: 22px 24px;
+      display: flex; align-items: center; gap: 16px;
+      transition: border-color .2s, transform .15s;
+    }
+    .admin-stat:hover { border-color: #2a5080; transform: translateY(-2px); }
+    .admin-stat-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; flex-shrink: 0;
+    }
+    .icon-cyan   { background: rgba(0,212,255,0.12);  border: 1px solid rgba(0,212,255,0.25); }
+    .icon-green  { background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.25); }
+    .icon-amber  { background: rgba(251,191,36,0.12); border: 1px solid rgba(251,191,36,0.25); }
+    .icon-purple { background: rgba(168,85,247,0.12); border: 1px solid rgba(168,85,247,0.25); }
+    .icon-red    { background: rgba(255,77,109,0.12); border: 1px solid rgba(255,77,109,0.25); }
+    .icon-sky    { background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.25); }
+    .admin-stat-val {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.6rem; font-weight: 700; color: #fff; line-height: 1;
+    }
+    .admin-stat-lbl { font-size: 0.78rem; color: #6b8aaa; margin-top: 4px; }
+
+    /* ── Section Header ── */
+    .section-hdr {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.85rem; color: #00d4ff;
+      letter-spacing: 0.5px; margin-bottom: 16px;
+    }
+
+    /* ── Table ── */
+    .admin-table-wrap {
+      background: #111d30; border: 1px solid #1e3a5f;
+      border-radius: 14px; overflow: hidden;
+    }
+    .admin-table-header {
+      padding: 18px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid #1e3a5f;
+    }
+    .admin-table-title {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.85rem; color: #00d4ff;
+    }
+    .search-users {
+      background: #0d1525; border: 1px solid #1e3a5f; color: #e0e6f0;
+      border-radius: 8px; padding: 8px 14px; font-size: 0.85rem;
+      width: 220px; transition: border-color .2s;
+    }
+    .search-users:focus { outline: none; border-color: #00d4ff; }
+    .search-users::placeholder { color: #3a5070; }
+    table.utbl { width: 100%; border-collapse: collapse; }
+    table.utbl thead tr { background: #0d1a2e; }
+    table.utbl th {
+      padding: 12px 16px; font-size: 0.75rem; color: #6b8aaa;
+      text-transform: uppercase; letter-spacing: 0.6px;
+      font-weight: 600; border-bottom: 1px solid #1e3a5f; text-align: left;
+    }
+    table.utbl td {
+      padding: 13px 16px; font-size: 0.87rem; color: #c0d0e0;
+      border-bottom: 1px solid #0f1c2e;
+    }
+    table.utbl tr:last-child td { border-bottom: none; }
+    table.utbl tr:hover td { background: rgba(0,212,255,0.03); }
+    .user-avatar {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: linear-gradient(135deg,#00d4ff,#4ade80);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.8rem; color: #0a0e1a; margin-right: 8px;
+    }
+    .role-badge {
+      padding: 3px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: 600;
+    }
+    .role-admin { background: rgba(168,85,247,0.15); color: #c084fc; border: 1px solid rgba(168,85,247,0.3); }
+    .role-user  { background: rgba(0,212,255,0.1);   color: #67e8f9; border: 1px solid rgba(0,212,255,0.2); }
+    .status-active   { color: #4ade80; font-size: 0.8rem; }
+    .status-inactive { color: #ff4d6d; font-size: 0.8rem; }
+
+    /* ── Action Buttons ── */
+    .act-btn {
+      padding: 4px 10px; border-radius: 5px; font-size: 0.75rem;
+      font-weight: 600; cursor: pointer; border: none; margin-right: 4px;
+      transition: opacity .2s;
+    }
+    .act-btn:hover { opacity: 0.8; }
+    .btn-toggle-on  { background: rgba(255,77,109,0.15); color: #ff4d6d; border: 1px solid rgba(255,77,109,0.3); }
+    .btn-toggle-off { background: rgba(74,222,128,0.12); color: #4ade80; border: 1px solid rgba(74,222,128,0.3); }
+    .btn-promote    { background: rgba(168,85,247,0.12); color: #c084fc; border: 1px solid rgba(168,85,247,0.3); }
+    .btn-demote     { background: rgba(251,191,36,0.12); color: #fcd34d; border: 1px solid rgba(251,191,36,0.3); }
+    .btn-delete     { background: rgba(255,77,109,0.1);  color: #ff4d6d; border: 1px solid rgba(255,77,109,0.25); }
+
+    /* ── Chart Card ── */
+    .chart-card-a {
+      background: #111d30; border: 1px solid #1e3a5f;
+      border-radius: 14px; padding: 22px;
+    }
+
+    /* ── Toast ── */
+    .admin-toast {
+      position: fixed; bottom: 28px; right: 28px; z-index: 9999;
+      background: #111d30; border: 1px solid #1e3a5f;
+      border-radius: 10px; padding: 14px 20px;
+      color: #c0d0e0; font-size: 0.87rem;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+      transform: translateY(80px); opacity: 0;
+      transition: transform .3s, opacity .3s;
+      max-width: 320px;
+    }
+    .admin-toast.show { transform: translateY(0); opacity: 1; }
+    .admin-toast.ok  { border-left: 3px solid #4ade80; }
+    .admin-toast.err { border-left: 3px solid #ff4d6d; }
+
+    /* ── Confirm Modal ── */
+    .confirm-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      z-index: 8888; display: none; align-items: center; justify-content: center;
+    }
+    .confirm-overlay.show { display: flex; }
+    .confirm-box {
+      background: #111d30; border: 1px solid #1e3a5f;
+      border-radius: 16px; padding: 32px; max-width: 380px; width: 90%; text-align: center;
+    }
+    .confirm-box h5 { font-family:'Orbitron',monospace; color:#fff; font-size:0.95rem; margin-bottom:10px; }
+    .confirm-box p  { color:#6b8aaa; font-size:0.87rem; margin-bottom:24px; }
+    .confirm-btns   { display:flex; gap:12px; justify-content:center; }
+    .confirm-yes { background:#ff4d6d; border:none; color:#fff; padding:10px 24px; border-radius:8px; font-weight:700; cursor:pointer; }
+    .confirm-no  { background:#1a2d45; border:1px solid #1e3a5f; color:#a0b4cc; padding:10px 24px; border-radius:8px; font-weight:600; cursor:pointer; }
+  </style>
+</head>
+<body class="inner-page">
+  <canvas id="bgCanvas" style="position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;pointer-events:none;"></canvas>
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="/">⚡ SGCC Theft Detector</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto align-items-center">
+          <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="/dashboard">Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="/analysis">Analysis</a></li>
+          <li class="nav-item"><a class="nav-link" href="/report">Report</a></li>
+          <li class="nav-item"><a class="nav-link" href="/compare">Compare</a></li>
+          <li class="nav-item"><a class="nav-link" href="/consumer">Consumer</a></li>
+          <li class="nav-item"><a class="nav-link" href="/about">About</a></li>
+          <li class="nav-item"><a class="nav-link" href="/contact">Contact</a></li>
+          <li class="nav-item">
+            <a class="nav-link active" href="/admin"
+               style="color:#c084fc !important;background:rgba(168,85,247,0.12);
+                      border:1px solid rgba(168,85,247,0.3);border-radius:6px;padding:5px 12px;">
+              🛡️ Admin
+            </a>
+          </li>
+          <li class="nav-item ms-2">
+            <a href="/logout" class="btn btn-sm"
+               style="background:rgba(255,77,109,0.12);border:1px solid rgba(255,77,109,0.4);
+                      color:#ff4d6d;font-weight:600;padding:5px 14px;border-radius:6px;">
+              🚪 Logout
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container page-content" style="padding-bottom:60px;">
+
+    <!-- Header -->
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <div>
+        <h2 class="page-title mb-1">🛡️ Admin Dashboard</h2>
+        <p style="color:#6b8aaa;font-size:0.88rem;margin:0;">
+          System overview and user management — logged in as
+          <span style="color:#c084fc;font-weight:600;">{{ username }}</span>
+        </p>
+      </div>
+      <button onclick="loadAll()" class="btn btn-sm"
+              style="background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.3);
+                     color:#00d4ff;font-weight:600;border-radius:8px;padding:8px 16px;">
+        🔄 Refresh
+      </button>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="row g-3 mb-4" id="statCards">
+      <div class="col-lg-2 col-md-4 col-6">
+        <div class="admin-stat">
+          <div class="admin-stat-icon icon-cyan">👥</div>
+          <div>
+            <div class="admin-stat-val" id="statTotal">—</div>
+            <div class="admin-stat-lbl">Total Users</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-2 col-md-4 col-6">
+        <div class="admin-stat">
+          <div class="admin-stat-icon icon-green">✅</div>
+          <div>
+            <div class="admin-stat-val" id="statActive">—</div>
+            <div class="admin-stat-lbl">Active Users</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-2 col-md-4 col-6">
+        <div class="admin-stat">
+          <div class="admin-stat-icon icon-purple">🛡️</div>
+          <div>
+            <div class="admin-stat-val" id="statAdmins">—</div>
+            <div class="admin-stat-lbl">Admins</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-2 col-md-4 col-6">
+        <div class="admin-stat">
+          <div class="admin-stat-icon icon-amber">⚡</div>
+          <div>
+            <div class="admin-stat-val" id="stat24h">—</div>
+            <div class="admin-stat-lbl">Active 24h</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-2 col-md-4 col-6">
+        <div class="admin-stat">
+          <div class="admin-stat-icon icon-sky">🆕</div>
+          <div>
+            <div class="admin-stat-val" id="statToday">—</div>
+            <div class="admin-stat-lbl">New Today</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-2 col-md-4 col-6">
+        <div class="admin-stat">
+          <div class="admin-stat-icon icon-green">📅</div>
+          <div>
+            <div class="admin-stat-val" id="statWeek">—</div>
+            <div class="admin-stat-lbl">This Week</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chart + Quick Info Row -->
+    <div class="row g-3 mb-4">
+      <div class="col-lg-8">
+        <div class="chart-card-a">
+          <div class="section-hdr">📈 User Registrations — Last 30 Days</div>
+          <canvas id="regChart" height="70"></canvas>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="chart-card-a h-100">
+          <div class="section-hdr">🤖 ML System Status</div>
+          <div style="display:flex;flex-direction:column;gap:12px;margin-top:4px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #1a2d45;">
+              <span style="color:#a0b4cc;font-size:0.85rem;">Model</span>
+              <span style="color:#4ade80;font-size:0.82rem;font-weight:600;">✅ Random Forest</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #1a2d45;">
+              <span style="color:#a0b4cc;font-size:0.85rem;">Dataset</span>
+              <span style="color:#00d4ff;font-size:0.82rem;font-weight:600;">42,372 records</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #1a2d45;">
+              <span style="color:#a0b4cc;font-size:0.85rem;">Accuracy</span>
+              <span style="color:#4ade80;font-size:0.82rem;font-weight:600;" id="mlAcc">Loading…</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #1a2d45;">
+              <span style="color:#a0b4cc;font-size:0.85rem;">Database</span>
+              <span style="color:#4ade80;font-size:0.82rem;font-weight:600;">✅ MySQL Connected</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;">
+              <span style="color:#a0b4cc;font-size:0.85rem;">Server</span>
+              <span style="color:#4ade80;font-size:0.82rem;font-weight:600;">✅ Flask Running</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Table -->
+    <div class="admin-table-wrap mb-4">
+      <div class="admin-table-header">
+        <div class="admin-table-title">👥 Registered Users</div>
+        <input type="text" class="search-users" id="userSearch"
+               placeholder="🔍 Search users…" oninput="filterUsers()"/>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="utbl">
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Last Login</th>
+              <th>Logins</th>
+              <th>Registered</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="userTableBody">
+            <tr><td colspan="8" style="text-align:center;color:#4a6280;padding:32px;">Loading users…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /container -->
+
+  <footer class="footer text-center py-3">
+    <p class="mb-0">SGCC Admin Panel &nbsp;|&nbsp; Restricted Access &nbsp;|&nbsp; GSFC University</p>
+  </footer>
+
+  <!-- Confirm Modal -->
+  <div class="confirm-overlay" id="confirmOverlay">
+    <div class="confirm-box">
+      <h5 id="confirmTitle">Confirm Action</h5>
+      <p id="confirmMsg">Are you sure?</p>
+      <div class="confirm-btns">
+        <button class="confirm-yes" id="confirmYes">Confirm</button>
+        <button class="confirm-no"  onclick="closeConfirm()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="admin-toast" id="adminToast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+  <script>
+    let allUsers = [];
+    let regChart = null;
+    let confirmCallback = null;
+
+    function toast(msg, ok=true) {
+      const t = document.getElementById('adminToast');
+      t.textContent = msg;
+      t.className = 'admin-toast show ' + (ok ? 'ok' : 'err');
+      setTimeout(() => t.className = 'admin-toast', 3000);
+    }
+
+    function showConfirm(title, msg, cb) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMsg').textContent   = msg;
+      document.getElementById('confirmOverlay').classList.add('show');
+      confirmCallback = cb;
+    }
+    function closeConfirm() {
+      document.getElementById('confirmOverlay').classList.remove('show');
+      confirmCallback = null;
+    }
+    document.getElementById('confirmYes').onclick = function() {
+      closeConfirm();
+      if (confirmCallback) confirmCallback();
+    };
+
+    async function loadStats() {
+      const r = await fetch('/api/admin/stats');
+      const d = await r.json();
+      document.getElementById('statTotal').textContent  = d.total_users;
+      document.getElementById('statActive').textContent = d.active_users;
+      document.getElementById('statAdmins').textContent = d.admin_count;
+      document.getElementById('stat24h').textContent    = d.active_24h;
+      document.getElementById('statToday').textContent  = d.new_today;
+      document.getElementById('statWeek').textContent   = d.new_week;
+    }
+
+    async function loadChart() {
+      const r = await fetch('/api/admin/registrations');
+      const d = await r.json();
+      if (regChart) regChart.destroy();
+      regChart = new Chart(document.getElementById('regChart'), {
+        type: 'bar',
+        data: {
+          labels: d.labels,
+          datasets: [{
+            label: 'Registrations',
+            data: d.values,
+            backgroundColor: 'rgba(0,212,255,0.5)',
+            borderColor: '#00d4ff',
+            borderRadius: 5, borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks:{color:'#6b8aaa',font:{size:10}}, grid:{color:'#1a2d45'} },
+            y: { ticks:{color:'#6b8aaa',font:{size:10},stepSize:1}, grid:{color:'#1a2d45'}, beginAtZero:true }
+          }
+        }
+      });
+    }
+
+    async function loadUsers() {
+      const r = await fetch('/api/admin/users');
+      allUsers = await r.json();
+      renderUsers(allUsers);
+    }
+
+    async function loadMlAcc() {
+      try {
+        const r = await fetch('/api/stats');
+        const d = await r.json();
+        document.getElementById('mlAcc').textContent = '✅ ' + d.model_accuracy + '%';
+      } catch { document.getElementById('mlAcc').textContent = '—'; }
+    }
+
+    function renderUsers(users) {
+      const tbody = document.getElementById('userTableBody');
+      if (!users.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#4a6280;padding:24px;">No users found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = users.map(u => {
+        const initials = u.username.slice(0,2).toUpperCase();
+        const roleBadge = u.role === 'admin'
+          ? `<span class="role-badge role-admin">🛡️ Admin</span>`
+          : `<span class="role-badge role-user">👤 User</span>`;
+        const statusDot = u.is_active
+          ? `<span class="status-active">● Active</span>`
+          : `<span class="status-inactive">● Inactive</span>`;
+        const toggleBtn = u.is_active
+          ? `<button class="act-btn btn-toggle-on"  onclick="toggleUser(${u.id}, '${u.username}')">Deactivate</button>`
+          : `<button class="act-btn btn-toggle-off" onclick="toggleUser(${u.id}, '${u.username}')">Activate</button>`;
+        const roleBtn = u.role === 'admin'
+          ? `<button class="act-btn btn-demote"  onclick="changeRole(${u.id},'user','${u.username}')">Demote</button>`
+          : `<button class="act-btn btn-promote" onclick="changeRole(${u.id},'admin','${u.username}')">Promote</button>`;
+        return `<tr id="row-${u.id}">
+          <td>
+            <span class="user-avatar">${initials}</span>
+            <strong style="color:#e0e6f0;">${u.username}</strong>
+          </td>
+          <td style="color:#6b8aaa;font-size:0.82rem;">${u.email}</td>
+          <td>${roleBadge}</td>
+          <td>${statusDot}</td>
+          <td style="color:#6b8aaa;font-size:0.82rem;">${u.last_login}</td>
+          <td style="color:#a0b4cc;text-align:center;">${u.login_count}</td>
+          <td style="color:#6b8aaa;font-size:0.82rem;">${u.created_at}</td>
+          <td>
+            ${toggleBtn}
+            ${roleBtn}
+            <button class="act-btn btn-delete" onclick="deleteUser(${u.id},'${u.username}')">Delete</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function filterUsers() {
+      const q = document.getElementById('userSearch').value.toLowerCase();
+      renderUsers(allUsers.filter(u =>
+        u.username.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
+      ));
+    }
+
+    async function toggleUser(uid, uname) {
+      showConfirm('Toggle User Status', `Change active status for "${uname}"?`, async () => {
+        const r = await fetch(`/api/admin/user/${uid}/toggle`, {method:'POST'});
+        const d = await r.json();
+        if (d.success) { toast(`✅ ${uname} status updated.`); loadUsers(); }
+        else toast('⚠️ ' + d.error, false);
+      });
+    }
+
+    async function changeRole(uid, newRole, uname) {
+      const action = newRole === 'admin' ? 'promote' : 'demote';
+      showConfirm('Change Role', `${action.charAt(0).toUpperCase()+action.slice(1)} "${uname}" to ${newRole}?`, async () => {
+        const r = await fetch(`/api/admin/user/${uid}/role`, {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({role: newRole})
+        });
+        const d = await r.json();
+        if (d.success) { toast(`✅ ${uname} is now ${newRole}.`); loadUsers(); }
+        else toast('⚠️ ' + d.error, false);
+      });
+    }
+
+    async function deleteUser(uid, uname) {
+      showConfirm('⚠️ Delete User', `Permanently delete "${uname}"? This cannot be undone.`, async () => {
+        const r = await fetch(`/api/admin/user/${uid}/delete`, {method:'POST'});
+        const d = await r.json();
+        if (d.success) { toast(`🗑️ ${uname} deleted.`); loadUsers(); loadStats(); }
+        else toast('⚠️ ' + d.error, false);
+      });
+    }
+
+    async function loadAll() {
+      await Promise.all([loadStats(), loadChart(), loadUsers(), loadMlAcc()]);
+    }
+
+    loadAll();
+  </script>
+  <script>
+  (function() {
+    const canvas = document.getElementById('bgCanvas');
+    const ctx = canvas.getContext('2d');
+    let W, H, particles, sparks;
+    let mouse = {x:-999,y:-999};
+    function resize(){ W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; }
+    function Particle(){ this.init(); }
+    Particle.prototype.init = function(){
+      this.x=Math.random()*W; this.y=Math.random()*H;
+      this.r=Math.random()*1.6+0.3;
+      this.vx=(Math.random()-0.5)*0.3; this.vy=(Math.random()-0.5)*0.3;
+      this.alpha=Math.random()*0.45+0.15; this.pulse=Math.random()*Math.PI*2;
+      const c=[[0,212,255],[74,222,128],[168,85,247],[56,189,248],[251,191,36]];
+      this.rgb=c[Math.random()<0.08?4:Math.floor(Math.random()*4)];
+    };
+    Particle.prototype.update=function(){
+      this.x+=this.vx; this.y+=this.vy; this.pulse+=0.018;
+      const dx=this.x-mouse.x,dy=this.y-mouse.y,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<90){this.x+=dx/d*1.2;this.y+=dy/d*1.2;}
+      if(this.x<0)this.x=W; if(this.x>W)this.x=0;
+      if(this.y<0)this.y=H; if(this.y>H)this.y=0;
+    };
+    Particle.prototype.draw=function(){
+      const a=this.alpha*(0.7+0.3*Math.sin(this.pulse));
+      const g=ctx.createRadialGradient(this.x,this.y,0,this.x,this.y,this.r*4);
+      g.addColorStop(0,`rgba(${this.rgb},${a})`); g.addColorStop(1,`rgba(${this.rgb},0)`);
+      ctx.beginPath(); ctx.arc(this.x,this.y,this.r*4,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+      ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${this.rgb},${Math.min(a*1.5,1)})`; ctx.fill();
+    };
+    function Spark(){this.init();}
+    Spark.prototype.init=function(){
+      this.x1=Math.random()*W; this.y1=Math.random()*H;
+      const ang=Math.random()*Math.PI*2,len=Math.random()*100+30;
+      this.x2=this.x1+Math.cos(ang)*len; this.y2=this.y1+Math.sin(ang)*len;
+      this.life=1; this.decay=Math.random()*0.04+0.025;
+      this.segs=Math.floor(Math.random()*5)+3;
+      this.cyan=Math.random()>0.4; this.w=Math.random()*0.7+0.2;
+    };
+    Spark.prototype.update=function(){this.life-=this.decay;if(this.life<=0)this.init();};
+    Spark.prototype.draw=function(){
+      if(this.life>0.55)return;
+      const a=this.life*0.35;
+      ctx.beginPath(); ctx.moveTo(this.x1,this.y1);
+      const dx=(this.x2-this.x1)/this.segs,dy=(this.y2-this.y1)/this.segs;
+      for(let i=1;i<this.segs;i++){
+        ctx.lineTo(this.x1+dx*i+(Math.random()-0.5)*20,this.y1+dy*i+(Math.random()-0.5)*20);
+      }
+      ctx.lineTo(this.x2,this.y2);
+      ctx.strokeStyle=this.cyan?`rgba(0,212,255,${a})`:`rgba(74,222,128,${a*0.7})`;
+      ctx.lineWidth=this.w; ctx.shadowBlur=6;
+      ctx.shadowColor=this.cyan?'#00d4ff':'#4ade80'; ctx.stroke(); ctx.shadowBlur=0;
+    };
+    function drawOrbs(){
+      [{x:W*0.1,y:H*0.25,r:220,rgb:'0,212,255',a:0.04},
+       {x:W*0.9,y:H*0.15,r:180,rgb:'168,85,247',a:0.03},
+       {x:W*0.7,y:H*0.75,r:200,rgb:'74,222,128',a:0.025}].forEach(o=>{
+        const g=ctx.createRadialGradient(o.x,o.y,0,o.x,o.y,o.r);
+        g.addColorStop(0,`rgba(${o.rgb},${o.a})`); g.addColorStop(1,`rgba(${o.rgb},0)`);
+        ctx.beginPath(); ctx.arc(o.x,o.y,o.r,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+      });
+    }
+    function drawWeb(){
+      const MAX=100;
+      for(let i=0;i<particles.length;i++){
+        for(let j=i+1;j<particles.length;j++){
+          const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y;
+          const d=Math.sqrt(dx*dx+dy*dy);
+          if(d<MAX){
+            const a=(1-d/MAX)*0.14;
+            const [r,g,b]=particles[i].rgb;
+            ctx.beginPath(); ctx.moveTo(particles[i].x,particles[i].y);
+            ctx.lineTo(particles[j].x,particles[j].y);
+            ctx.strokeStyle=`rgba(${r},${g},${b},${a})`;
+            ctx.lineWidth=(1-d/MAX)*0.7; ctx.stroke();
+          }
+        }
+      }
+    }
+    function loop(){
+      ctx.clearRect(0,0,W,H); drawOrbs(); drawWeb();
+      particles.forEach(p=>{p.update();p.draw();});
+      sparks.forEach(s=>{s.update();s.draw();});
+      requestAnimationFrame(loop);
+    }
+    document.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
+    window.addEventListener('resize',resize);
+    resize();
+    particles=Array.from({length:70},()=>new Particle());
+    sparks=Array.from({length:10},()=>new Spark());
+    loop();
+  })();
+  </script>
+</body>
+</html>

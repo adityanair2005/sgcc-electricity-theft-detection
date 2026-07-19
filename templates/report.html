@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#00d4ff"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-title" content="SGCC AI"/>
+  <link rel="manifest" href="/manifest.webmanifest"/>
+  <link rel="icon" href="{{ url_for('static', filename='icons/icon.svg') }}" type="image/svg+xml"/>
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon.svg') }}"/>
+  <title>Model Report — SGCC</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <style>
+    html, body { background: #0a0e1a !important; }
+    body { background: #0a0e1a !important; }
+    .inner-page { background: transparent !important; }
+    .page-content { background: transparent !important; }
+    .stats-section { background: rgba(13,21,37,0.7) !important; }
+    .about-section { background: rgba(10,14,26,0.6) !important; }
+  </style>
+</head>
+<body class="inner-page">
+  <canvas id="bgCanvas" style="position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;pointer-events:none;"></canvas>
+
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="/">⚡ SGCC Theft Detector</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto align-items-center">
+          <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="/dashboard">Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="/analysis">Analysis</a></li>
+          <li class="nav-item"><a class="nav-link active" href="/report">Report</a></li>
+          <li class="nav-item"><a class="nav-link" href="/compare">Compare</a></li>
+          <li class="nav-item"><a class="nav-link" href="/consumer">Consumer</a></li>
+          <li class="nav-item"><a class="nav-link" href="/about">About</a></li>
+          <li class="nav-item"><a class="nav-link" href="/contact">Contact</a></li>
+          <li class="nav-item ms-2">
+            <a href="/logout" class="btn btn-sm"
+               style="background:rgba(255,77,109,0.12);border:1px solid rgba(255,77,109,0.4);
+                      color:#ff4d6d;font-weight:600;padding:5px 14px;border-radius:6px;">
+              🚪 Logout
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container page-content">
+    <h2 class="page-title">📋 Model Performance Report</h2>
+    <p class="text-muted mb-4">Detailed evaluation metrics from the Random Forest classifier on test data.</p>
+
+    <!-- Key Metrics -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-3 col-6">
+        <div class="mini-card blue-card text-center">
+          <div id="r-acc" class="mini-val">—</div>
+          <div class="mini-lbl">Accuracy</div>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="mini-card green-card text-center">
+          <div id="r-auc" class="mini-val">—</div>
+          <div class="mini-lbl">AUC-ROC Score</div>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="mini-card text-center">
+          <div id="r-total" class="mini-val">—</div>
+          <div class="mini-lbl">Test Samples</div>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="mini-card red-card text-center">
+          <div id="r-detected" class="mini-val">—</div>
+          <div class="mini-lbl">Theft Detected</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confusion Matrix + Classification Report -->
+    <div class="row g-4 mb-4">
+      <div class="col-md-5">
+        <div class="chart-card">
+          <h6 class="chart-title">Confusion Matrix</h6>
+          <div class="confusion-grid" id="confMatrix">
+            <div class="cm-header"></div>
+            <div class="cm-header">Predicted Normal</div>
+            <div class="cm-header">Predicted Theft</div>
+            <div class="cm-header">Actual Normal</div>
+            <div class="cm-cell green-cm" id="cm-tn">—</div>
+            <div class="cm-cell red-cm"   id="cm-fp">—</div>
+            <div class="cm-header">Actual Theft</div>
+            <div class="cm-cell red-cm"   id="cm-fn">—</div>
+            <div class="cm-cell green-cm" id="cm-tp">—</div>
+          </div>
+          <div class="cm-legend mt-3">
+            <span class="legend-dot green-dot"></span> Correct &nbsp;
+            <span class="legend-dot red-dot"></span> Incorrect
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-7">
+        <div class="chart-card">
+          <h6 class="chart-title">Classification Report</h6>
+          <table class="table table-dark report-table">
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>Precision</th>
+                <th>Recall</th>
+                <th>F1-Score</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="badge-normal">Normal (0)</span></td>
+                <td id="prec-n">—</td>
+                <td id="rec-n">—</td>
+                <td id="f1-n">—</td>
+              </tr>
+              <tr>
+                <td><span class="badge-theft">Theft (1)</span></td>
+                <td id="prec-t">—</td>
+                <td id="rec-t">—</td>
+                <td id="f1-t">—</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h6 class="chart-title mt-3">Metric Comparison</h6>
+          <canvas id="metricChart" height="160"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Risk Table -->
+    <div class="chart-card mb-4">
+      <h6 class="chart-title">🚨 Top 50 Consumer Risk Assessment</h6>
+      <div class="table-responsive">
+        <table class="table table-dark table-hover analysis-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Consumer ID</th>
+              <th>Risk Level</th>
+              <th>Theft Probability</th>
+              <th>Actual Label</th>
+            </tr>
+          </thead>
+          <tbody id="riskTableBody">
+            <tr><td colspan="5" class="text-center text-muted">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer text-center py-3 mt-4">
+    <p class="mb-0">SGCC Electricity Theft Detection | B.Tech CSE Project | GSFC University</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script>
+    fetch('/api/report_stats').then(r => r.json()).then(data => {
+      document.getElementById('r-acc').textContent      = data.accuracy + '%';
+      document.getElementById('r-auc').textContent      = data.auc_roc + '%';
+      document.getElementById('r-total').textContent    = data.total_test.toLocaleString();
+      document.getElementById('r-detected').textContent = data.theft_detected;
+      document.getElementById('prec-n').textContent = data.precision_normal + '%';
+      document.getElementById('rec-n').textContent  = data.recall_normal    + '%';
+      document.getElementById('f1-n').textContent   = data.f1_normal        + '%';
+      document.getElementById('prec-t').textContent = data.precision_theft  + '%';
+      document.getElementById('rec-t').textContent  = data.recall_theft     + '%';
+      document.getElementById('f1-t').textContent   = data.f1_theft         + '%';
+
+      new Chart(document.getElementById('metricChart'), {
+        type: 'bar',
+        data: {
+          labels: ['Precision', 'Recall', 'F1-Score'],
+          datasets: [
+            { label: 'Normal', data: [data.precision_normal, data.recall_normal, data.f1_normal], backgroundColor: '#4ade80', borderRadius: 4 },
+            { label: 'Theft',  data: [data.precision_theft,  data.recall_theft,  data.f1_theft],  backgroundColor: '#ff4d6d', borderRadius: 4 }
+          ]
+        },
+        options: {
+          plugins: { legend: { labels: { color: '#a0b4cc' } } },
+          scales: {
+            x: { ticks: { color: '#6b8aaa' }, grid: { color: '#1a2d45' } },
+            y: { ticks: { color: '#6b8aaa' }, grid: { color: '#1a2d45' }, max: 100 }
+          }
+        }
+      });
+    });
+
+    fetch('/api/confusion_matrix').then(r => r.json()).then(data => {
+      document.getElementById('cm-tn').textContent = data.tn;
+      document.getElementById('cm-fp').textContent = data.fp;
+      document.getElementById('cm-fn').textContent = data.fn;
+      document.getElementById('cm-tp').textContent = data.tp;
+    });
+
+    fetch('/api/consumer_risk').then(r => r.json()).then(data => {
+      const tbody = document.getElementById('riskTableBody');
+      tbody.innerHTML = data.map((d, i) => `
+        <tr>
+          <td>${i+1}</td>
+          <td>${d.id}</td>
+          <td><span class="risk-badge risk-${d.risk.toLowerCase()}">${d.risk}</span></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div style="width:100px;height:6px;background:#1a2d45;border-radius:3px;overflow:hidden">
+                <div style="width:${d.probability}%;height:100%;background:${d.risk==='High'?'#ff4d6d':d.risk==='Medium'?'#f59e0b':'#4ade80'}"></div>
+              </div>
+              <small>${d.probability}%</small>
+            </div>
+          </td>
+          <td><span class="${d.actual===1?'badge-theft':'badge-normal'}">${d.actual===1?'Theft':'Normal'}</span></td>
+        </tr>
+      `).join('');
+    });
+  </script>
+  <script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/pwa.js') }}"></script>
+  <script>
+  (function() {
+    const canvas = document.getElementById('bgCanvas');
+    const ctx = canvas.getContext('2d');
+    let W, H, particles, sparks;
+    let mouse = {x:-999,y:-999};
+    function resize(){ W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; }
+    function Particle(){ this.init(); }
+    Particle.prototype.init = function(){
+      this.x=Math.random()*W; this.y=Math.random()*H;
+      this.r=Math.random()*1.6+0.3;
+      this.vx=(Math.random()-0.5)*0.3; this.vy=(Math.random()-0.5)*0.3;
+      this.alpha=Math.random()*0.45+0.15; this.pulse=Math.random()*Math.PI*2;
+      const c=[[0,212,255],[74,222,128],[168,85,247],[56,189,248],[251,191,36]];
+      this.rgb=c[Math.random()<0.08?4:Math.floor(Math.random()*4)];
+    };
+    Particle.prototype.update=function(){
+      this.x+=this.vx; this.y+=this.vy; this.pulse+=0.018;
+      const dx=this.x-mouse.x,dy=this.y-mouse.y,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<90){this.x+=dx/d*1.2;this.y+=dy/d*1.2;}
+      if(this.x<0)this.x=W; if(this.x>W)this.x=0;
+      if(this.y<0)this.y=H; if(this.y>H)this.y=0;
+    };
+    Particle.prototype.draw=function(){
+      const a=this.alpha*(0.7+0.3*Math.sin(this.pulse));
+      const g=ctx.createRadialGradient(this.x,this.y,0,this.x,this.y,this.r*4);
+      g.addColorStop(0,`rgba(${this.rgb},${a})`); g.addColorStop(1,`rgba(${this.rgb},0)`);
+      ctx.beginPath(); ctx.arc(this.x,this.y,this.r*4,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+      ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${this.rgb},${Math.min(a*1.5,1)})`; ctx.fill();
+    };
+    function Spark(){this.init();}
+    Spark.prototype.init=function(){
+      this.x1=Math.random()*W; this.y1=Math.random()*H;
+      const ang=Math.random()*Math.PI*2,len=Math.random()*100+30;
+      this.x2=this.x1+Math.cos(ang)*len; this.y2=this.y1+Math.sin(ang)*len;
+      this.life=1; this.decay=Math.random()*0.04+0.025;
+      this.segs=Math.floor(Math.random()*5)+3;
+      this.cyan=Math.random()>0.4; this.w=Math.random()*0.7+0.2;
+    };
+    Spark.prototype.update=function(){this.life-=this.decay;if(this.life<=0)this.init();};
+    Spark.prototype.draw=function(){
+      if(this.life>0.55)return;
+      const a=this.life*0.35;
+      ctx.beginPath(); ctx.moveTo(this.x1,this.y1);
+      const dx=(this.x2-this.x1)/this.segs,dy=(this.y2-this.y1)/this.segs;
+      for(let i=1;i<this.segs;i++){
+        ctx.lineTo(this.x1+dx*i+(Math.random()-0.5)*20,this.y1+dy*i+(Math.random()-0.5)*20);
+      }
+      ctx.lineTo(this.x2,this.y2);
+      ctx.strokeStyle=this.cyan?`rgba(0,212,255,${a})`:`rgba(74,222,128,${a*0.7})`;
+      ctx.lineWidth=this.w; ctx.shadowBlur=6;
+      ctx.shadowColor=this.cyan?'#00d4ff':'#4ade80'; ctx.stroke(); ctx.shadowBlur=0;
+    };
+    function drawOrbs(){
+      [{x:W*0.1,y:H*0.25,r:220,rgb:'0,212,255',a:0.04},
+       {x:W*0.9,y:H*0.15,r:180,rgb:'74,222,128',a:0.03},
+       {x:W*0.7,y:H*0.75,r:200,rgb:'168,85,247',a:0.025},
+       {x:W*0.3,y:H*0.85,r:160,rgb:'56,189,248',a:0.02}].forEach(o=>{
+        const g=ctx.createRadialGradient(o.x,o.y,0,o.x,o.y,o.r);
+        g.addColorStop(0,`rgba(${o.rgb},${o.a})`); g.addColorStop(1,`rgba(${o.rgb},0)`);
+        ctx.beginPath(); ctx.arc(o.x,o.y,o.r,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+      });
+    }
+    function drawWeb(){
+      const MAX=100;
+      for(let i=0;i<particles.length;i++){
+        for(let j=i+1;j<particles.length;j++){
+          const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y;
+          const d=Math.sqrt(dx*dx+dy*dy);
+          if(d<MAX){
+            const a=(1-d/MAX)*0.14;
+            const [r,g,b]=particles[i].rgb;
+            ctx.beginPath(); ctx.moveTo(particles[i].x,particles[i].y);
+            ctx.lineTo(particles[j].x,particles[j].y);
+            ctx.strokeStyle=`rgba(${r},${g},${b},${a})`;
+            ctx.lineWidth=(1-d/MAX)*0.7; ctx.stroke();
+          }
+        }
+      }
+    }
+    function loop(){
+      ctx.clearRect(0,0,W,H); drawOrbs(); drawWeb();
+      particles.forEach(p=>{p.update();p.draw();});
+      sparks.forEach(s=>{s.update();s.draw();});
+      requestAnimationFrame(loop);
+    }
+    document.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
+    document.addEventListener('mouseleave',()=>{mouse.x=-999;mouse.y=-999;});
+    window.addEventListener('resize',resize);
+    resize();
+    particles=Array.from({length:70},()=>new Particle());
+    sparks=Array.from({length:10},()=>new Spark());
+    loop();
+  })();
+  </script>
+</body>
+</html>
